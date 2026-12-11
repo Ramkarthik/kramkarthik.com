@@ -3,16 +3,13 @@ import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import { AppConfig } from "@/utils/AppConfig";
 import { categoryLabel, isoDate, readingTime } from "@/utils/string";
+import { postPath } from "@/utils/posts";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
   return posts.map((post) => {
-    const slug = post.slug;
-    const category = post.data.category;
-    const path = category === "essays" ? slug : `${category}/${slug}`;
-
     return {
-      params: { post: path },
+      params: { post: postPath(post).slice(1) },
       props: {
         post,
       },
@@ -46,11 +43,7 @@ const planted = isoDate(createdDate);
 const updated = isoDate(modifiedDate);
 const listUrl = category === "essays" ? "/blog" : `/${category}`;
 
-const getUrl = (p: any) => {
-  return p.data.category === "essays"
-    ? `/${p.slug}`
-    : `/${p.data.category}/${p.slug}`;
-};
+const getUrl = postPath;
 ---
 
 <Base props={{ title: title, description: summary, image: AppConfig.image }}>

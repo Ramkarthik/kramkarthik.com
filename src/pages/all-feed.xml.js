@@ -1,6 +1,7 @@
 import { AppConfig } from "@/utils/AppConfig";
 import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
+import { postPath } from "@/utils/posts";
 import sanitizeHtml from "sanitize-html";
 import MarkdownIt from "markdown-it";
 
@@ -18,9 +19,7 @@ export async function GET() {
     description: AppConfig.description,
     site: AppConfig.site,
     items: posts.map((post) => {
-      const category = post.data.category;
-      const link =
-        category === "essays" ? `/${post.slug}/` : `/${category}/${post.slug}/`;
+      const link = `${postPath(post)}/`;
 
       return {
         title: post.data.title,

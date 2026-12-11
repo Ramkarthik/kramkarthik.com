@@ -5,6 +5,7 @@ import PostList from "@/layouts/PostList.astro";
 import SideProjects from "@/components/SideProjects.astro";
 import { AppConfig } from "@/utils/AppConfig";
 import { categoryLabel, isoDate, readingTime } from "@/utils/string";
+import { postPath } from "@/utils/posts";
 
 const RECENT = 8;
 
@@ -14,11 +15,7 @@ const posts = (await getCollection("posts"))
   .sort((a, b) => +new Date(b.data.createdDate) - +new Date(a.data.createdDate));
 
 const lead = posts[0];
-const leadUrl =
-  lead &&
-  (lead.data.category === "essays"
-    ? `/${lead.slug}`
-    : `/${lead.data.category}/${lead.slug}`);
+const leadUrl = lead && postPath(lead);
 const leadTime = lead && readingTime(lead.body).minutes;
 ---
 

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { isoDate, shortDate, yearOf } from "@/utils/string";
+import { postPath } from "@/utils/posts";
 
 export interface ListPostProps {
   props: {
@@ -36,11 +37,7 @@ let sortedPosts = posts
   })
   .slice(offset, offset + limit);
 
-const getUrl = (p: any) => {
-  return p.data.category === "essays"
-    ? `/${p.slug}`
-    : `/${p.data.category}/${p.slug}`;
-};
+const getUrl = postPath;
 
 // Group into [year, posts][] (a single unnamed group when not grouping)
 const groups: [number | null, typeof sortedPosts][] = [];
