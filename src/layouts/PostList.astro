@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import { capitalize } from "@/utils/string";
+import { isoDate, shortDate, yearOf } from "@/utils/string";
 
 export interface ListPostProps {
   props: {
@@ -8,11 +8,20 @@ export interface ListPostProps {
     showSummary: boolean;
     limit: number;
     showDate?: boolean;
+    groupByYear?: boolean;
+    offset?: number;
   };
 }
 
 const {
-  props: { key, showSummary, limit, showDate = false },
+  props: {
+    key,
+    showSummary,
+    limit,
+    showDate = false,
+    groupByYear = false,
+    offset = 0,
+  },
 } = Astro.props as ListPostProps;
 
 const allPosts = await getCollection("posts");
@@ -22,106 +31,131 @@ const posts =
     : allPosts.filter((p) => p.data.category === key);
 
 let sortedPosts = posts
-
   .sort((a, b) => {
     return +new Date(b.data.createdDate) - +new Date(a.data.createdDate);
   })
-  .slice(0, limit);
+  .slice(offset, offset + limit);
 
 const getUrl = (p: any) => {
   return p.data.category === "essays"
     ? `/${p.slug}`
     : `/${p.data.category}/${p.slug}`;
 };
+
+// Group into [year, posts][] (a single unnamed group when not grouping)
+const groups: [number | null, typeof sortedPosts][] = [];
+for (const p of sortedPosts) {
+  const y = groupByYear ? yearOf(p.data.createdDate) : null;
+  const last = groups[groups.length - 1];
+  if (last && last[0] === y) last[1].push(p);
+  else groups.push([y, [p]]);
+}
 ---
 
 <div class="post-list">
-  <ul>
-    {
-      sortedPosts.map((p) => {
-        return (
-          <li class="post-item">
-            <a href={getUrl(p)} class="post-link">
-              <span class="post-title">{p.data.title}</span>
+  {
+    groups.map(([year, items]) => (
+      <section class="year-group">
+        {year !== null && <h2 class="year">{year}</h2>}
+        <ul>
+          {items.map((p) => (
+            <li class:list={["post-item", { "with-summary": showSummary }]}>
               {showDate && (
-                <span class="post-date">
-                  {p.data.createdDate.split("T")[0]}
-                </span>
+                <time class="post-date" datetime={p.data.createdDate}>
+                  {groupByYear
+                    ? shortDate(p.data.createdDate)
+                    : isoDate(p.data.createdDate)}
+                </time>
               )}
-            </a>
-
-            {showSummary && <p class="post-summary">{p.data.summary}</p>}
-          </li>
-        );
-      })
-    }
-  </ul>
+              <div class="post-body">
+                <a href={getUrl(p)} class="post-link">
+                  {p.data.title}
+                </a>
+                {showSummary && <p class="post-summary">{p.data.summary}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
 </div>
 
 <style>
-  .list-title {
-    font-family: "IBM Plex Sans", sans-serif;
-    font-size: 0.9rem;
-    color: var(--color-light-gray);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 30px;
-    font-weight: 600;
-  }
   ul {
-    padding-left: 0;
     list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .year {
+    margin: 2.2em 0 0.6em;
+  }
+  .year-group:first-child .year {
+    margin-top: 0;
   }
   .post-item {
-    margin-bottom: 35px;
-  }
-  .post-link {
     display: flex;
-    flex-direction: row;
+    gap: 3ch;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 15px;
-    border: none !important;
-    text-decoration: none;
+    margin: 0;
+    padding: 0.3em 0;
+  }
+  .post-item::marker {
+    content: none;
+  }
+  .post-item.with-summary {
+    padding: 0.7em 0;
   }
   .post-date {
-    font-size: 0.95rem;
-    color: var(--color-light-gray);
-    font-family: "IBM Plex Sans", sans-serif;
+    flex: none;
+    font-family: var(--mono);
+    font-size: var(--fs-mono-small);
+    font-weight: 400;
+    color: var(--muted);
     white-space: nowrap;
-    transition: color 0.2s ease;
   }
-  .post-title {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--color-darker-text);
-    line-height: 1.2;
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
+  .post-body {
+    min-width: 0;
   }
-  .post-title:after {
-    content: "→";
-    margin-left: 8px;
-    font-size: 1.1rem;
-    opacity: 0;
-    transform: translateX(-10px);
-    transition: all 0.3s ease;
-    color: var(--color-accent);
+  .post-link {
+    color: var(--ink);
+    text-decoration: none;
   }
-  .post-link:hover .post-title {
-    color: var(--color-accent);
+  .post-item:nth-child(3n + 1) .post-link {
+    --link: var(--yellow);
   }
-  .post-link:hover .post-title:after {
-    opacity: 1;
-    transform: translateX(0);
+  .post-item:nth-child(3n + 2) .post-link {
+    --link: var(--green);
+  }
+  .post-item:nth-child(3n) .post-link {
+    --link: var(--blue);
+  }
+  .post-link:hover {
+    background: none;
+    text-decoration: underline;
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 3px;
+  }
+  .with-summary .post-link {
+    font-weight: 600;
+  }
+  .post-summary {
+    margin: 0.3em 0 0;
+    font-size: 0.9em;
+    line-height: 1.55;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  .post-summary {
-    font-size: 1rem;
-    color: var(--color-medium-gray);
-    margin-top: 10px;
-    font-style: italic;
-    line-height: 1.5;
+  @media (max-width: 520px) {
+    .post-item {
+      flex-direction: column;
+      gap: 0;
+      padding: 0.5em 0;
+    }
+
   }
 </style>

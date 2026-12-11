@@ -1,7 +1,3 @@
----
-import PostList from "@/layouts/PostList.astro";
----
-
 <h2>Writing</h2>
 
 <p>
@@ -16,14 +12,13 @@ import PostList from "@/layouts/PostList.astro";
     thought crystalizes in my head, I type it up and post it here. I don’t read
     over it, I don’t show it to anyone, and I don’t edit it — I just post it.
   </p>
-  <br />
   <p>
     I don’t consider this writing, I consider this thinking. I like sharing my
     thoughts and I like hearing yours and I like practicing expressing ideas,
     but fundamentally this blog is not for you, it’s for me. I hope that you
     enjoy it anyway.
   </p>
-  <b>- <a href="http://www.aaronsw.com/weblog/about">Aaron Swartz</a></b>
+  <cite>— <a href="http://www.aaronsw.com/weblog/about">Aaron Swartz</a></cite>
 </blockquote>
 <p>
   So... this is my blog where I write thoughts and express my ideas. Following
@@ -38,7 +33,15 @@ import PostList from "@/layouts/PostList.astro";
   as I read more and put more thought into it. This eases the pressure to write
   only fully formed thoughts.
 </p>
-<h2>Posts</h2>
-<PostList props={{ key: "all", showSummary: true, limit: 10 }} />
-<a href="/blog">View all posts</a>.
 
+<style>
+  cite {
+    display: block;
+    margin-top: 1rem;
+    font-family: var(--mono);
+    font-weight: 400;
+    font-style: normal;
+    font-size: var(--fs-mono-small);
+    color: var(--muted);
+  }
+</style>

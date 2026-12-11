@@ -1,9 +1,25 @@
 ---
+import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
-import { AppConfig } from "@/utils/AppConfig";
-import Intro from "@/components/Intro.astro";
-import Writing from "@/components/Writing.astro";
+import PostList from "@/layouts/PostList.astro";
 import SideProjects from "@/components/SideProjects.astro";
+import { AppConfig } from "@/utils/AppConfig";
+import { categoryLabel, isoDate, readingTime } from "@/utils/string";
+
+const RECENT = 8;
+
+// Same selection and order as the "all" post list
+const posts = (await getCollection("posts"))
+  .filter((p) => p.data.category !== "lists")
+  .sort((a, b) => +new Date(b.data.createdDate) - +new Date(a.data.createdDate));
+
+const lead = posts[0];
+const leadUrl =
+  lead &&
+  (lead.data.category === "essays"
+    ? `/${lead.slug}`
+    : `/${lead.data.category}/${lead.slug}`);
+const leadTime = lead && readingTime(lead.body).minutes;
 ---
 
 <Base
@@ -13,26 +29,163 @@ import SideProjects from "@/components/SideProjects.astro";
     image: AppConfig.image,
   }}
 >
-  <header class="animate-up">
-    <h1>Hey there!</h1>
+  <header class="hero">
+    <h1>Hey there! I'm Ramkarthik.</h1>
+    <p class="lede">
+      An engineer, maker, and writer, in that order. I work as a software
+      engineer, make things on the side, and write here occasionally. This is my
+      digital home; the essays and notes are my digital garden.
+    </p>
+    <p class="hero-links mono">
+      <a href="/about">more about me →</a>
+    </p>
   </header>
 
-  <hr class="divider-large animate-up delay-1" />
+  {
+    lead && (
+      <section class="lead" aria-labelledby="lead-title">
+        <p class="meta">
+          <span>latest</span>
+          <time datetime={lead.data.createdDate}>{isoDate(lead.data.createdDate)}</time>
+          <span>{categoryLabel[lead.data.category]}</span>
+          <span>{leadTime} min read</span>
+        </p>
+        <h2 id="lead-title" class="lead-title">
+          <a href={leadUrl}>{lead.data.title}</a>
+        </h2>
+        <p class="lead-summary">{lead.data.summary}</p>
+        <p class="mono read-more">
+          <a href={leadUrl}>read the post →</a>
+        </p>
+      </section>
+    )
+  }
 
-  <section class="animate-up delay-2">
-    <Intro />
+  <section>
+    <h2 class="section-label">
+      <span>Recent writing</span>
+      <a href="/blog">all posts →</a>
+    </h2>
+    <PostList
+      props={{
+        key: "all",
+        showSummary: false,
+        limit: RECENT,
+        offset: 1,
+        showDate: true,
+      }}
+    />
   </section>
 
-  <hr class="divider-small animate-up delay-3" />
-
-  <section class="animate-up delay-3">
-    <h2>Projects</h2>
-    <SideProjects />
+  <section>
+    <h2 class="section-label">
+      <span>Things I've built</span>
+      <a href="/projects">all projects →</a>
+    </h2>
+    <SideProjects compact />
   </section>
 
-  <hr class="divider-small animate-up delay-4" />
+  <hr />
 
-  <section class="animate-up delay-4">
-    <Writing />
-  </section>
+  <p class="follow mono">
+    Follow along via <a href="/all-feed.xml">rss</a>, or say hi on <a
+      href="https://x.com/Ramkarthik"
+      rel="noopener noreferrer">x</a
+    > or by <a
+      href="https://letterbird.co/ramkarthik"
+      rel="noopener noreferrer">email</a
+    >.
+  </p>
 </Base>
+
+<style>
+  .hero {
+    margin-bottom: 3.5rem;
+  }
+  .hero h1 {
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .lede {
+    font-size: 1.2em;
+    line-height: 1.55;
+    color: var(--text);
+    margin: 1.1rem 0 0;
+    text-wrap: pretty;
+  }
+  .hero-links {
+    margin: 1.1rem 0 0;
+    font-size: var(--fs-mono-small);
+  }
+  .hero-links a,
+  .read-more a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .hero-links a:hover,
+  .read-more a:hover {
+    color: var(--ink);
+    background: none;
+    text-decoration: underline;
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 3px;
+  }
+
+  /* Lead story */
+  .lead {
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 2rem 0 1.75rem;
+  }
+  .lead .meta {
+    margin: 0 0 0.75rem;
+  }
+  .lead-title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .lead-title a {
+    --link: var(--yellow);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .lead-title a:hover {
+    background: none;
+    text-decoration: underline;
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 3px;
+  }
+  .lead-summary {
+    margin: 0.9rem 0 0;
+    font-size: 1.05em;
+    line-height: 1.6;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .read-more {
+    margin: 1rem 0 0;
+    font-size: var(--fs-mono-small);
+  }
+
+  .follow {
+    text-align: center;
+    font-size: var(--fs-mono-small);
+    color: var(--muted);
+    margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    .lede {
+      font-size: 1.1em;
+    }
+    .lead-title {
+      font-size: 1.6em;
+    }
+  }
+</style>

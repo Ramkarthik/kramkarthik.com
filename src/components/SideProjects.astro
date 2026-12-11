@@ -1,17 +1,25 @@
 ---
 import { AppConfig } from "@/utils/AppConfig";
+
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
 ---
 
-<p>Some of the things I've built in my free time...</p>
+{!compact && <p>Some of the things I've built in my free time...</p>}
 
-<div class="post-list">
+<div class:list={["post-list", { compact }]}>
   <ul>
     {
       AppConfig.projects.map((p) => {
         return (
           <li class="post-item">
             <a href={p.link} class="project-link">
-              {p.name}
+              <span class="project-name">{p.name}</span>
+              <span class="project-host" aria-hidden="true">
+                {new URL(p.link).hostname.replace(/^www\./, "")} ↗
+              </span>
             </a>
             <p class="post-summary">{p.summary}</p>
           </li>
@@ -23,43 +31,74 @@ import { AppConfig } from "@/utils/AppConfig";
 
 <style>
   ul {
-    padding-left: 0;
     list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
   }
   .post-item {
-    margin-bottom: 35px;
+    margin: 0 0 1.6rem;
+    padding: 0;
+  }
+  .post-item::marker {
+    content: none;
   }
   .project-link {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--color-darker-text);
-    line-height: 1.2;
-    transition: all 0.2s ease;
-    border: none !important;
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 2ch;
+    text-decoration: none;
   }
-  .project-link:after {
-    content: "↗";
-    margin-left: 8px;
-    font-size: 1.1rem;
-    opacity: 0;
-    transform: translate(-5px, 5px);
-    transition: all 0.3s ease;
-    color: var(--color-accent);
+  .post-item:nth-child(3n + 1) {
+    --c: var(--yellow);
+  }
+  .post-item:nth-child(3n + 2) {
+    --c: var(--green);
+  }
+  .post-item:nth-child(3n) {
+    --c: var(--blue);
+  }
+  .project-name {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--c);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.28em;
+  }
+  .project-host {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: var(--fs-mono-small);
+    color: var(--muted);
   }
   .project-link:hover {
-    color: var(--color-accent);
+    background: none;
   }
-  .project-link:hover:after {
-    opacity: 1;
-    transform: translate(0, 0);
+  .project-link:hover .project-name {
+    background: color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  .compact ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 2.5rem;
+    margin-top: 0;
+  }
+  .compact .post-summary {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  @media (max-width: 600px) {
+    .compact ul {
+      grid-template-columns: 1fr;
+    }
   }
   .post-summary {
-    font-size: 1rem;
-    color: var(--color-medium-gray);
-    margin-top: 10px;
-    font-style: italic;
-    line-height: 1.5;
+    font-size: 0.9em;
+    line-height: 1.55;
+    color: var(--muted);
+    margin: 0.4rem 0 0;
   }
 </style>

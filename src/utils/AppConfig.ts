@@ -14,6 +14,9 @@ export const AppConfig = {
     }, {
         name: "Lists",
         link: "/lists"
+    }, {
+        name: "About",
+        link: "/about"
     }],
 
     projects: [{

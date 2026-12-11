@@ -1,6 +1,9 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { AppConfig } from "@/utils/AppConfig";
+import Intro from "@/components/Intro.astro";
+import SideProjects from "@/components/SideProjects.astro";
+import Writing from "@/components/Writing.astro";
 ---
 
 <Base
@@ -10,11 +13,23 @@ import { AppConfig } from "@/utils/AppConfig";
     image: AppConfig.image,
   }}
 >
-  <header class="animate-up">
+  <header class="page-header">
     <h1>About</h1>
   </header>
-  <hr class="divider-large animate-up delay-1" />
-  <section class="animate-up delay-1">
-    <p>Work in progress. More about me coming soon.</p>
+
+  <section>
+    <Intro />
+  </section>
+
+  <section>
+    <h2 class="section-label">
+      <span>Projects</span>
+      <a href="/projects">all projects →</a>
+    </h2>
+    <SideProjects />
+  </section>
+
+  <section>
+    <Writing />
   </section>
 </Base>

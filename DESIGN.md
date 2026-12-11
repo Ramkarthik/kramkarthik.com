@@ -1,138 +1,70 @@
 # Design System
 
-## Color Palette
+A light reading site: a magazine serif for the text, monospace for the small details, quiet gray headings and colorful link underlines. Minimal chrome; the text does the work.
 
-### Primary Colors
-- **Dark Text**: `#2c2c2c` (almost black, used for body text)
-- **Darker Text**: `#1a1a1a` (used for headings)
-- **Medium Gray**: `#3a3a3a` (used for paragraph text)
-- **Light Gray**: `#666` (used for subtitles)
-- **Accent Color**: `#c8956f` (warm burnt sienna/tan - used for borders, dividers, email highlights)
-
-### Background
-- **Gradient Background**: `linear-gradient(135deg, #fafaf8 0%, #f5f5f0 100%)` (subtle off-white to cream gradient at 135 degrees)
-- **Highlight Box Background**: `#fdf8f3` (very light warm cream)
-- **Contact/Content Box Background**: `#fff` (white)
-
-### Borders & Dividers
-- **Light Border**: `#e0e0d8` (subtle light gray for borders)
-- **Accent Border**: `#c8956f` (burnt sienna for left-side section borders and accent dividers)
-- **Very Light Border**: `1px solid #e0e0d8` (footer top border)
+All tokens live in `public/css/style.css` (`:root`). Components use the tokens, never raw colors. The site is light-only (`color-scheme: light`).
 
 ## Typography
 
-### Font Families
-- **Body & Paragraphs**: `'Merriweather', serif` (elegant, editorial serif font from Google Fonts)
-- **UI Elements & Accents**: `'IBM Plex Sans', sans-serif` (clean, professional sans-serif)
+Two families, each with a fixed job:
 
-### Font Import
+| Role | Family |
+| --- | --- |
+| Reading text, titles, headings, summaries | **Newsreader** (`--serif`), a variable font with optical sizes, so headlines get display shapes and body text gets sturdier text shapes |
+| Header/nav, dates, the meta line, tags, footer, code, small links | **IBM Plex Mono** (`--mono`) |
+
 ```html
-<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 ```
 
-### Font Sizes & Weights
-- **H1 (Page Title)**: `3.5rem`, `font-weight: 700`, `letter-spacing: -1px`
-- **Subtitle**: `1.25rem`, `font-style: italic`, `font-weight: 400`
-- **H2 (Section Headings)**: `2rem`, `font-weight: 700`
-- **Body Paragraphs**: `1.05rem`, `font-weight: 400`
-- **Highlighted/Callout Text**: `1rem`, `font-style: italic`
-- **Footer**: `0.95rem`, `font-family: 'IBM Plex Sans'`
+- **Body**: `clamp(1.125rem → 1.25rem)` (18–20px), weight 420, line-height `1.7` (`1.65` on mobile)
+- **Measure**: `--measure: 40rem` (~65–70 characters per line)
+- **H1**: `2.4em`, weight 400, gray (`--heading`). Post titles use ink and weight 500
+- **H2**: `1.65em`, weight 400, gray. These are the large, light section headings
+- **H3**: `1.1em`, weight 600, ink
+- **Mono details**: `--fs-mono-small` (`0.75em`), `--muted`. Add class `.mono` to set any element in mono
+- Lists use `–` markers. Dates are ISO (`2026-03-06`) or fixed-width (`Mar 06`) in mono, so columns line up
 
-### Line Height
-- **Body**: `1.7` (generous spacing for readability)
+## Color
 
-## Layout & Spacing
+| Token | Value | Use |
+| --- | --- | --- |
+| `--paper` | `#f8f6f6` | background |
+| `--paper-sunk` | `#efecec` | code, callouts |
+| `--ink` | `#1f1e1e` | titles, bold |
+| `--text` | `#2a2828` | body |
+| `--heading` | `#6a6767` | h1/h2 |
+| `--muted` | `#5f5b5b` | meta, quotes, summaries |
+| `--rule` | `#e2dfdf` | hairlines |
+| `--rule-strong` | `#a3a0a0` | `<hr>` |
+| `--yellow` | `#f2c14e` | link underline |
+| `--green` | `#4fb477` | link underline |
+| `--blue` | `#4b9ce2` | link underline |
 
-### Container
-- **Max Width**: `720px`
-- **Padding**: `60px 24px` (top/bottom 60px, left/right 24px)
-- **Margin**: `0 auto` (centered on page)
+## Links
 
-### Section Spacing
-- **Sections**: `margin-bottom: 60px`
-- **Divider Lines (large)**: `margin: 40px 0` with `margin-bottom: 20px` for headings
+Link text stays the body color, with a **3px underline** offset `0.34em`. `skip-ink` breaks the underline around descenders. Underline colors rotate yellow → green → blue:
 
-### Dividers
-- **Large Divider** (under header):
-  - Width: `60px`
-  - Height: `3px`
-  - Background: `linear-gradient(90deg, #c8956f, transparent)`
-  - Margin: `40px 0`
+- In Markdown/MDX posts, a rehype plugin in `astro.config.mjs` adds `lc-0/1/2` classes so the rotation runs through the whole article
+- Elsewhere, `a:nth-of-type()` rotates within each block
+- Hover adds a 22% tint of the underline color behind the text
 
-- **Small Divider** (between sections):
-  - Height: `2px`
-  - Background: `linear-gradient(90deg, #e0e0d8, transparent)`
-  - Margin: `40px 0`
+Navigation-style links (nav, lists, footer, meta) are not underlined until hover, when they get the same colored underline.
 
-## Animations
+## Layout
 
-### Page Load Animation
-All sections fade in and slide up on page load with staggered timing.
+- **Header**: `~/ramkarthik` (home) on the left and lowercase `blog projects lists about` on the right; the active page is underlined
+- **Meta lines** (`.meta`): items separated by `/` added in CSS, so a line never starts with a separator
+- **Post**: title, then one meta line (`date / category / garden stage / N min read`), then the body, a centered `<hr>` (65% width), tags, reply links, and newer/older links
+- **Archive** (`/blog`): gray year headings with `Mon DD  Title` rows. Category pages show ISO dates
+- **Home**: short hero (name, a few lines of intro, "more about me →"), then the latest post as a lead story (meta line, large title, summary, "read the post →") between hairlines, the next 8 posts as dated rows, projects as a compact two-column grid, and a centered "follow along" line
+- **About**: the full intro, the projects list, and the writing philosophy with the Aaron Swartz quote and the digital-garden stages
+- **Code**: light Prism theme (`public/css/prism.css`) on `--paper-sunk` with a hairline border
+- **Footer**: copyright, `rss x top ↑`
 
-**Animation Name**: `fadeInUp`
-```css
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-```
+## Principles
 
-### Section Animation Delays
-- **Section 1 (Who I Am)**: `animation-delay: 0.1s`
-- **Section 2 (What is Blogosphere)**: `animation-delay: 0.2s`
-- **Section 3 (Why I Started It)**: `animation-delay: 0.3s`
-
-**Duration**: `0.8s`
-**Timing Function**: `ease-out`
-
-## Special Elements
-
-### H1 Gradient Text
-- **Background Gradient**: `linear-gradient(135deg, #1a1a1a 0%, #4a4a4a 100%)`
-- **Text Effect**: `-webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;`
-- This creates a subtle dark gradient effect on the main title
-
-### Highlight Box (Callout)
-- **Background**: `#fdf8f3`
-- **Padding**: `20px`
-- **Border Radius**: `8px`
-- **Border Left**: `4px solid #c8956f`
-- **Font Style**: `italic`
-- **Color**: `#4a4a4a`
-
-### Section Borders
-- **Left Border**: `4px solid #c8956f` (on H2 headings)
-- **Padding Left**: `16px` (on H2 headings)
-
-## Responsive Design
-
-### Mobile Breakpoint: 600px and below
-- **H1**: `2.5rem` (from 3.5rem)
-- **H2**: `1.5rem` (from 2rem)
-- **Container Padding**: `40px 20px` (from 60px 24px)
-- **Header Margin Bottom**: `50px` (from 80px)
-
-## Visual Aesthetic
-
-### Overall Tone
-- Warm, nostalgic, refined aesthetic
-- Evokes the golden era of blogging with modern simplicity
-- Subtle elegance through typography and spacing rather than decorative elements
-- Minimal but intentional use of color—accent color used sparingly for impact
-
-### Key Design Principles
-1. **Generous whitespace** - breathing room between sections
-2. **Serif typography** - editorial, thoughtful quality
-3. **Warm color palette** - inviting, not cold or corporate
-4. **Subtle gradients** - gradient background, gradient text, gradient dividers
-5. **Staggered animations** - brings content to life without being flashy
-6. **Clear visual hierarchy** - headings clearly distinguish sections
-
-### Atmosphere
-This design should feel like settling in to read a well-written article—comfortable, intentional, and focused on content over flash.
+1. Serif for reading, mono for details; hierarchy comes from size, weight and gray
+2. Generous line spacing and a ~65-character measure
+3. Color only in link underlines
+4. Light paper background everywhere, no gradients, shadows or animations

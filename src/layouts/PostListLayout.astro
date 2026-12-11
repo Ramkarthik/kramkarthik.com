@@ -5,8 +5,16 @@ import { capitalize } from "@/utils/string";
 import PostList, { type ListPostProps } from "./PostList.astro";
 
 const {
-  props: { key, showSummary, limit, showDate = false },
+  props: { key, showSummary, limit, showDate = false, groupByYear = false },
 } = Astro.props as ListPostProps;
+
+const decks: Record<ListPostProps["props"]["key"], string> = {
+  all: "Essays, notes, and programming write-ups. Thinking out loud, in public.",
+  essays: "Longer pieces on work, building, and writing.",
+  notes: "Seedlings: shorter thoughts that grow as I read and think more.",
+  programming: "Notes from building software.",
+  lists: "Collections of things I like and recommend.",
+};
 ---
 
 <Base
@@ -16,12 +24,12 @@ const {
     image: AppConfig.image,
   }}
 >
-  <header class="animate-up">
+  <header class="page-header">
     <h1>{key === "all" ? "Blog" : capitalize(key)}</h1>
+    <p class="dek">{decks[key]}</p>
   </header>
 
-  <hr class="divider-large animate-up delay-1" />
-  <section class="animate-up delay-1">
-    <PostList props={{ key, showSummary, limit, showDate }} />
+  <section>
+    <PostList props={{ key, showSummary, limit, showDate, groupByYear }} />
   </section>
 </Base>

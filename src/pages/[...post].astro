@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import { AppConfig } from "@/utils/AppConfig";
-import Subscribe from "@/components/Subscribe.astro";
+import { categoryLabel, isoDate, readingTime } from "@/utils/string";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
@@ -41,6 +41,11 @@ const prev = index == 0 ? undefined : sortedPosts[index - 1];
 const next =
   index == sortedPosts.length - 1 ? undefined : sortedPosts[index + 1];
 
+const { words, minutes } = readingTime(post.body);
+const planted = isoDate(createdDate);
+const updated = isoDate(modifiedDate);
+const listUrl = category === "essays" ? "/blog" : `/${category}`;
+
 const getUrl = (p: any) => {
   return p.data.category === "essays"
     ? `/${p.slug}`
@@ -49,37 +54,39 @@ const getUrl = (p: any) => {
 ---
 
 <Base props={{ title: title, description: summary, image: AppConfig.image }}>
-  <article class="animate-up">
+  <article class="article">
     <header class="post-header">
       <h1>{title}</h1>
-      <div class="post-meta">
-        <span class="meta-item garden-status"
-          ><i>{garden.toUpperCase()}</i></span
-        >
-        <span class="meta-sep">•</span>
-        <span class="meta-item publish-date"
-          >Planted: {createdDate.split("T")[0]}</span
-        >
-        <span class="meta-sep">•</span>
-        <span class="meta-item modified-date"
-          >Updated: {modifiedDate.split("T")[0]}</span
-        >
-        <span class="meta-sep">•</span>
-        <span class="meta-item word-count"
-          >{post.body?.split(/\s+/).length || 0} words</span
-        >
-      </div>
-      <div class="post-tags">
-        {tags.map((t) => <span class="tag">#{t.toUpperCase()}</span>)}
-      </div>
+      <p class="meta">
+        <time datetime={createdDate}>{planted}</time>
+        <a href={listUrl}>{categoryLabel[category] ?? category}</a>
+        <span title="Digital garden stage">{garden}</span>
+        <span title={`${words.toLocaleString("en-US")} words`}>{minutes} min read</span>
+        {
+          updated !== planted && (
+            <>
+              <span>updated <time datetime={modifiedDate}>{updated}</time></span>
+            </>
+          )
+        }
+      </p>
     </header>
 
     <div class="post-content">
       <Content />
     </div>
 
-    <div style="font-size: small;" class="post-actions">
-      <p>
+    <hr />
+
+    <footer class="post-footer">
+      {
+        tags.length > 0 && (
+          <p class="post-tags">
+            {tags.map((t) => <span class="tag">#{t.toLowerCase()}</span>)}
+          </p>
+        )
+      }
+      <p class="post-actions">
         Want to discuss this post? You can <a
           href={`https://letterbird.co/ramkarthik?subject=${encodeURIComponent(title)}`}
           target="_blank"
@@ -90,104 +97,105 @@ const getUrl = (p: any) => {
           rel="noopener noreferrer">X</a
         >.
       </p>
-    </div>
+    </footer>
   </article>
 
-  <style>
-    .post-header {
-      margin-bottom: 40px;
-      text-align: left;
-    }
-    .post-meta {
-      font-family: "IBM Plex Sans", sans-serif;
-      font-size: 0.9rem;
-      color: var(--color-light-gray);
-      margin-bottom: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .meta-sep {
-      color: var(--color-light-border);
-    }
-    .post-tags {
-      display: flex;
-      gap: 15px;
-      margin-top: 10px;
-    }
-    .tag {
-      font-family: "IBM Plex Sans", sans-serif;
-      font-size: 0.85rem;
-      color: var(--color-accent);
-      font-weight: 500;
-    }
-    .post-content {
-      margin-top: 40px;
-    }
-    .post-actions {
-      margin-top: 50px;
-    }
-    .post-actions p {
-      margin-bottom: 0;
-    }
-  </style>
-
-  <hr class="divider-small" />
-
-  <div class="pagination animate-up delay-1">
-    {
-      prev && (
-        <a href={getUrl(prev)} class="pagination-link prev">
-          <small class="dir-label">&larr; Previous</small>
-          <span class="post-title">{prev.data.title}</span>
-        </a>
-      )
-    }
-    <div class="spacer"></div>
-    {
-      next && (
-        <a href={getUrl(next)} class="pagination-link next">
-          <small class="dir-label">Next &rarr;</small>
-          <span class="post-title">{next.data.title}</span>
-        </a>
-      )
-    }
-  </div>
-
-  <style>
-    .pagination {
-      display: flex;
-      justify-content: space-between;
-      gap: 20px;
-      margin-top: 60px;
-      padding-top: 40px;
-    }
-    .spacer {
-      flex: 1;
-    }
-    .pagination-link {
-      display: flex;
-      flex-direction: column;
-      max-width: 45%;
-      border: none !important;
-    }
-    .pagination-link.next {
-      text-align: right;
-    }
-    .dir-label {
-      font-family: "IBM Plex Sans", sans-serif;
-      color: var(--color-light-gray);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 4px;
-    }
-    .post-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--color-accent);
-    }
-  </style>
+  {
+    (prev || next) && (
+      <nav class="pagination" aria-label="More posts">
+        {prev && (
+          <a href={getUrl(prev)} class="pagination-link prev">
+            <span class="dir">&larr; newer</span>
+            <span class="pg-title">{prev.data.title}</span>
+          </a>
+        )}
+        {next && (
+          <a href={getUrl(next)} class="pagination-link next">
+            <span class="dir">older &rarr;</span>
+            <span class="pg-title">{next.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )
+  }
 </Base>
+
+<style>
+  .post-header {
+    margin-bottom: 2.5rem;
+  }
+  .post-header h1 {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .post-header .meta {
+    margin: 1rem 0 0;
+  }
+  .meta a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .meta a:hover {
+    background: none;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 3px;
+  }
+
+  .post-content > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .post-footer {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: var(--fs-mono-small);
+    color: var(--muted);
+  }
+  .post-footer p {
+    margin: 0 0 0.6rem;
+  }
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2ch;
+  }
+
+  .pagination {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 3rem;
+  }
+  .pagination-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+  }
+  .pagination-link.prev {
+    --link: var(--green);
+  }
+  .pagination-link.next {
+    --link: var(--blue);
+  }
+  .dir {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: var(--fs-mono-small);
+    color: var(--muted);
+  }
+  .pg-title {
+    color: var(--ink);
+    align-self: flex-start;
+  }
+  .pagination-link:hover {
+    background: none;
+  }
+  .pagination-link:hover .pg-title {
+    text-decoration: underline;
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.28em;
+  }
+</style>

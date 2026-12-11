@@ -81,16 +81,16 @@ const initials = tweet
   .tweet-card {
     margin: 2rem 0;
     padding: 20px;
-    background: #fff;
-    border: 1px solid #e1e8ed;
-    border-radius: 16px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    font-family: var(--sans);
     max-width: 560px;
     transition: background 0.15s ease;
   }
 
   .tweet-card:hover {
-    background: #f7f9f9;
+    background: var(--paper-sunk);
   }
 
   /* Header */
@@ -127,7 +127,7 @@ const initials = tweet
   .tweet-display-name {
     font-weight: 700;
     font-size: 0.95rem;
-    color: #0f1419;
+    color: var(--ink);
     text-decoration: none;
     border: none !important;
     line-height: 1.3;
@@ -151,18 +151,18 @@ const initials = tweet
 
   .tweet-handle {
     font-size: 0.85rem;
-    color: #536471;
+    color: var(--muted);
     line-height: 1.3;
   }
 
   .tweet-sep {
     font-size: 0.85rem;
-    color: #8899a6;
+    color: var(--muted);
     line-height: 1.3;
   }
 
   .tweet-x-logo {
-    color: #0f1419;
+    color: var(--ink);
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -179,13 +179,13 @@ const initials = tweet
   .tweet-body {
     font-size: 1rem;
     line-height: 1.55;
-    color: #0f1419;
+    color: var(--ink);
     margin-bottom: 14px;
     word-break: break-word;
   }
 
   .tweet-body :global(a) {
-    color: #1d9bf0;
+    color: #1769a8;
     text-decoration: none;
     font-weight: 400;
     border: none !important;
@@ -200,14 +200,14 @@ const initials = tweet
   /* Date */
   .tweet-date-link {
     font-size: 0.85rem;
-    color: #8899a6;
+    color: var(--muted);
     text-decoration: none;
     border: none !important;
     line-height: 1.3;
   }
 
   .tweet-date-link:hover {
-    color: #1d9bf0;
+    color: #1769a8;
     text-decoration: underline;
     border: none !important;
     opacity: 1;
@@ -217,12 +217,12 @@ const initials = tweet
   .tweet-error {
     margin: 1.5rem 0;
     padding: 16px 20px;
-    background: #f7f9f9;
-    border: 1px solid #e1e8ed;
+    background: var(--paper-sunk);
+    border: 1px solid var(--rule);
     border-radius: 12px;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--sans);
     font-size: 0.9rem;
-    color: #536471;
+    color: var(--muted);
   }
 
   .tweet-error p {
