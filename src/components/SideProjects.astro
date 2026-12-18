@@ -18,7 +18,9 @@ const { compact = false } = Astro.props;
             <a href={p.link} class="project-link">
               <span class="project-name">{p.name}</span>
               <span class="project-host" aria-hidden="true">
-                {new URL(p.link).hostname.replace(/^www\./, "")} ↗
+                {p.link.startsWith("/")
+                  ? p.link
+                  : `${new URL(p.link).hostname.replace(/^www\./, "")} ↗`}
               </span>
             </a>
             <p class="post-summary">{p.summary}</p>

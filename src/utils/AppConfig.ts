@@ -20,9 +20,9 @@ export const AppConfig = {
     }],
 
     projects: [{
-        name: "Recap",
-        link: "https://recapfm.com/",
-        summary: "An app that allows you to save articles and later receive it on your favorite podcast player as a two-person conversation (AI). It’s a great way to catch up on your reading while you’re on the go or doing any chores."
+        name: "Markdown Viewer",
+        link: "/utils/markdown-viewer",
+        summary: "Open a .md or .mdx file and read it as a clean article, with a table of contents and section navigation. Files are handled entirely on your device."
     },{
         name: "Blogosphere",
         link: "https://blogosphere.app/",

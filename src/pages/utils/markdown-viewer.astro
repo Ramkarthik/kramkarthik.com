@@ -1,0 +1,1873 @@
+---
+// Markdown Viewer: a standalone tool page. It deliberately does not use the
+// blog's Base layout or public/css/style.css, so it has its own look.
+// Files are read with the File API and rendered in the browser; nothing is
+// uploaded anywhere.
+import Analytics from "@/components/Analytics.astro";
+
+const title = "Markdown Viewer";
+const description =
+  "A tool to view markdown files. Open a .md or .mdx file and read it as a clean article. Files never leave your device.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>{title} · kramkarthik.com</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.ico" />
+    <Analytics />
+  </head>
+  <body>
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+
+    <header class="topbar" id="topbar">
+      <a class="home" href="/" title="Go to the homepage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        <span>kramkarthik.com</span>
+      </a>
+      <div class="doc-name" id="docName" aria-live="polite"></div>
+      <div class="top-actions">
+        <button type="button" class="ghost-btn reader-only" id="tocToggle" aria-controls="toc" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path></svg>
+          <span>Contents</span>
+        </button>
+        <button type="button" class="ghost-btn reader-only" id="openBtn" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path></svg>
+          <span>Open</span>
+        </button>
+        <button type="button" class="ghost-btn icon-only reader-only" id="closeBtn" title="Close document" aria-label="Close document" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="landing" id="landing">
+      <p class="eyebrow">utils / markdown</p>
+      <h1 class="landing-title">Markdown Viewer</h1>
+      <p class="lede">
+        A tool to view markdown files. Open a <code>.md</code> or <code>.mdx</code> file and read it
+        as a clean, distraction-free article, with a table of contents and quick section navigation.
+      </p>
+
+      <button type="button" class="dropzone" id="dropzone" aria-describedby="privacyNote">
+        <span class="dz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
+        </span>
+        <span class="dz-title">Drop a markdown file here</span>
+        <span class="dz-sub">or <span class="dz-link">browse your files</span></span>
+        <span class="dz-types">.md &nbsp;·&nbsp; .mdx</span>
+      </button>
+      <input type="file" id="fileInput" accept=".md,.mdx,.markdown,text/markdown" hidden />
+
+      <p class="error" id="error" role="alert"></p>
+
+      <p class="privacy" id="privacyNote">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+        <span>
+          <strong>Your file stays on your device.</strong> It is read and rendered entirely in
+          your browser. Nothing is uploaded or sent to a server.
+        </span>
+      </p>
+
+      <button type="button" class="sample-link" id="sampleBtn">No file handy? Try a sample document →</button>
+    </main>
+
+    <div class="reader" id="reader" hidden>
+      <aside class="toc" id="toc" aria-label="Table of contents">
+        <div class="toc-inner">
+          <div class="toc-head">
+            <p class="toc-title">Contents</p>
+            <button type="button" class="ghost-btn icon-only toc-close" id="tocClose" aria-label="Close contents">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+          </div>
+          <nav><ol class="toc-list" id="tocList"></ol></nav>
+          <p class="toc-empty" id="tocEmpty" hidden>This document has no headings.</p>
+          <p class="kbd-hint">
+            <span><kbd>n</kbd> next</span>
+            <span><kbd>p</kbd> previous</span>
+            <span><kbd>t</kbd> top</span>
+            <span><kbd>c</kbd> contents</span>
+          </p>
+        </div>
+      </aside>
+
+      <article class="article" id="article">
+        <header class="article-header">
+          <h1 class="article-title" id="articleTitle"></h1>
+          <p class="article-desc" id="articleDesc" hidden></p>
+          <p class="article-meta" id="articleMeta"></p>
+        </header>
+        <div class="prose" id="prose"></div>
+        <footer class="article-end">
+          <span class="end-mark" aria-hidden="true">···</span>
+          <button type="button" class="text-btn" id="endTop">Back to top ↑</button>
+        </footer>
+      </article>
+    </div>
+
+    <nav class="dock" id="dock" aria-label="Section navigation" hidden>
+      <button type="button" class="dock-btn" id="prevBtn" title="Previous section (p)" aria-label="Previous section">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </button>
+      <button type="button" class="dock-current" id="currentBtn" title="Contents (c)">
+        <span class="dock-count" id="dockCount"></span>
+        <span class="dock-label" id="dockLabel"></span>
+      </button>
+      <button type="button" class="dock-btn" id="nextBtn" title="Next section (n)" aria-label="Next section">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" class="dock-btn" id="topBtn" title="Scroll to top (t)" aria-label="Scroll to top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"></path></svg>
+      </button>
+    </nav>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+      <div class="drop-card">
+        <svg viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"></path></svg>
+        <span>Drop to open</span>
+      </div>
+    </div>
+  </body>
+</html>
+
+<script>
+  import MarkdownIt from "markdown-it";
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+
+  const landing = $("landing");
+  const reader = $("reader");
+  const prose = $("prose");
+  const fileInput = $<HTMLInputElement>("fileInput");
+  const dropzone = $("dropzone");
+  const errorEl = $("error");
+  const docName = $("docName");
+  const toc = $("toc");
+  const tocList = $("tocList");
+  const tocEmpty = $("tocEmpty");
+  const tocToggle = $("tocToggle");
+  const scrim = $("scrim");
+  const dock = $("dock");
+  const prevBtn = $<HTMLButtonElement>("prevBtn");
+  const nextBtn = $<HTMLButtonElement>("nextBtn");
+  const dockCount = $("dockCount");
+  const dockLabel = $("dockLabel");
+  const progressBar = $("progressBar");
+
+  const ACCEPTED = /\.(md|mdx|markdown)$/i;
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const scrollBehavior = (): ScrollBehavior => (reduceMotion.matches ? "auto" : "smooth");
+
+  const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
+
+  let headings: HTMLElement[] = [];
+  let tocLinks: HTMLAnchorElement[] = [];
+  let activeIndex = -1;
+  let hasDoc = false;
+
+  // ---------- Loading files ----------
+
+  async function openFile(file: File | undefined | null) {
+    if (!file) return;
+    if (!ACCEPTED.test(file.name)) {
+      showError(`“${file.name}” isn’t a markdown file. Choose a .md or .mdx file.`);
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      showError("That file is larger than 20 MB, which is too big to display.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      renderDocument(text, file.name);
+    } catch {
+      showError("Couldn’t read that file. Please try again.");
+    }
+  }
+
+  function showError(message: string) {
+    if (hasDoc) {
+      alert(message);
+      return;
+    }
+    errorEl.textContent = message;
+    errorEl.classList.add("visible");
+  }
+
+  // ---------- Markdown -> safe HTML ----------
+
+  type FrontMatter = Record<string, string>;
+
+  function splitFrontMatter(src: string): { meta: FrontMatter; body: string } {
+    const match = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(src);
+    if (!match) return { meta: {}, body: src };
+    const meta: FrontMatter = {};
+    for (const line of match[1].split(/\r?\n/)) {
+      const kv = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+      if (kv && kv[2].trim()) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^(['"])(.*)\1$/, "$2");
+    }
+    return { meta, body: src.slice(match[0].length) };
+  }
+
+  // MDX adds ESM imports/exports and JSX comments. Drop those (outside code
+  // fences) so they don't show up as stray text. JSX components are left in
+  // and unwrapped by the sanitizer, so their text content still shows.
+  function stripMdx(src: string): string {
+    let inFence = false;
+    let fence = "";
+    return src
+      .split(/\r?\n/)
+      .filter((line) => {
+        const f = /^\s*(`{3,}|~{3,})/.exec(line);
+        if (f) {
+          if (!inFence) {
+            inFence = true;
+            fence = f[1][0];
+          } else if (f[1][0] === fence) {
+            inFence = false;
+          }
+          return true;
+        }
+        if (inFence) return true;
+        return !/^(import|export)\s/.test(line);
+      })
+      .join("\n")
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  }
+
+  const ALLOWED_TAGS = new Set(
+    ("a abbr b blockquote br caption code dd del details div dl dt em figcaption figure " +
+      "h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q s samp small span strong sub " +
+      "summary sup table tbody td tfoot th thead tr u ul").split(" "),
+  );
+  // Removed together with everything inside them.
+  const DROP_TAGS = new Set(
+    ("script style iframe frame frameset object embed applet link meta base form input " +
+      "button textarea select option noscript template svg math canvas audio video source " +
+      "title head").split(" "),
+  );
+  const ALLOWED_ATTRS = new Set(
+    "href src alt title width height colspan rowspan start reversed open align scope".split(" "),
+  );
+
+  function isSafeUrl(value: string, isImage: boolean): boolean {
+    const v = value.trim();
+    if (v.startsWith("#")) return true;
+    if (/^data:/i.test(v)) return isImage && /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml);/i.test(v);
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v);
+    if (!scheme) return true; // relative URL
+    return ["http", "https", "mailto", "tel"].includes(scheme[1].toLowerCase());
+  }
+
+  function sanitize(root: Element) {
+    for (const node of Array.from(root.childNodes)) {
+      if (node.nodeType === Node.COMMENT_NODE) {
+        node.remove();
+        continue;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      const el = node as Element;
+      const tag = el.tagName.toLowerCase();
+      if (DROP_TAGS.has(tag)) {
+        el.remove();
+        continue;
+      }
+      sanitize(el);
+      if (!ALLOWED_TAGS.has(tag)) {
+        el.replaceWith(...Array.from(el.childNodes));
+        continue;
+      }
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        const keepLang = name === "class" && tag === "code" && /^language-[\w+#-]+$/.test(attr.value);
+        if (keepLang) continue;
+        if (!ALLOWED_ATTRS.has(name)) {
+          el.removeAttribute(attr.name);
+        } else if ((name === "href" || name === "src") && !isSafeUrl(attr.value, tag === "img")) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    }
+  }
+
+  function slugify(text: string): string {
+    return (
+      text
+        .toLowerCase()
+        .trim()
+        .replace(/[^\p{L}\p{N}\s-]/gu, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "") || "section"
+    );
+  }
+
+  // ---------- Rendering ----------
+
+  function renderDocument(source: string, fileName: string) {
+    const { meta, body } = splitFrontMatter(source);
+    const isMdx = /\.mdx$/i.test(fileName);
+    const html = md.render(isMdx ? stripMdx(body) : body);
+
+    const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+    sanitize(parsed.body);
+    const frag = document.createDocumentFragment();
+    frag.append(...Array.from(parsed.body.childNodes));
+    prose.replaceChildren(frag);
+
+    // Title: front matter, else a leading <h1>, else the file name.
+    const baseName = fileName.replace(ACCEPTED, "");
+    let title = meta.title || "";
+    const first = prose.firstElementChild;
+    if (!title && first && first.tagName === "H1") {
+      title = first.textContent?.trim() || "";
+      first.remove();
+    } else if (title && first && first.tagName === "H1" && first.textContent?.trim() === title) {
+      first.remove();
+    }
+    $("articleTitle").textContent = title || baseName;
+
+    const desc = $("articleDesc");
+    const summary = meta.summary || meta.description || meta.subtitle || "";
+    desc.textContent = summary;
+    desc.hidden = !summary;
+
+    const words = (prose.textContent || "").trim().split(/\s+/).filter(Boolean).length;
+    const minutes = Math.max(1, Math.round(words / 230));
+    const rawDate = meta.date || meta.createddate || meta.published || "";
+    const parsedDate = new Date(rawDate);
+    const date =
+      rawDate && !isNaN(+parsedDate)
+        ? parsedDate.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+        : rawDate;
+    $("articleMeta").replaceChildren(
+      ...[fileName, date, `${minutes} min read`, `${words.toLocaleString()} words`]
+        .filter(Boolean)
+        .map((t) => Object.assign(document.createElement("span"), { textContent: t })),
+    );
+
+    enhance();
+    buildToc();
+
+    docName.textContent = fileName;
+    document.title = `${title || baseName} · Markdown Viewer`;
+    if (!hasDoc) history.pushState({ view: "doc" }, "");
+    showReader();
+    window.scrollTo({ top: 0, behavior: "auto" });
+    updateScrollState();
+  }
+
+  function enhance() {
+    // Tables scroll sideways instead of breaking the column.
+    prose.querySelectorAll("table").forEach((table) => {
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      table.replaceWith(wrap);
+      wrap.append(table);
+    });
+
+    // Code blocks: language label and a copy button.
+    prose.querySelectorAll("pre").forEach((pre) => {
+      const code = pre.querySelector("code");
+      const lang = /language-([\w+#-]+)/.exec(code?.className || "")?.[1];
+      const wrap = document.createElement("div");
+      wrap.className = "code-block";
+      pre.replaceWith(wrap);
+      const bar = document.createElement("div");
+      bar.className = "code-bar";
+      bar.innerHTML = `<span class="code-lang"></span><button type="button" class="copy-btn">Copy</button>`;
+      (bar.querySelector(".code-lang") as HTMLElement).textContent = lang || "";
+      wrap.append(bar, pre);
+    });
+
+    // Links: external ones open in a new tab; in-page anchors scroll to the
+    // matching heading; relative links point at files we don't have.
+    prose.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      if (href.startsWith("#")) return;
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        if (/^https?:/i.test(href)) {
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+        return;
+      }
+      a.removeAttribute("href");
+      a.classList.add("dead-link");
+      a.title = `Relative link (${href}) isn’t available in the viewer`;
+    });
+
+    // Images: relative paths can't be resolved from a local file, so show a
+    // placeholder instead of requesting them from this site.
+    prose.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      if (!/^(https?:|data:image\/)/i.test(src)) {
+        img.replaceWith(imagePlaceholder(img.alt, src));
+      } else {
+        img.addEventListener("error", () => img.replaceWith(imagePlaceholder(img.alt, src)), { once: true });
+      }
+    });
+
+    // GitHub-style task lists: "- [ ] item" / "- [x] item".
+    prose.querySelectorAll("li").forEach((li) => {
+      const host = li.firstElementChild?.tagName === "P" ? li.firstElementChild : li;
+      const textNode = host.firstChild;
+      if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+      const m = /^\[( |x|X)\]\s+/.exec(textNode.textContent || "");
+      if (!m) return;
+      textNode.textContent = (textNode.textContent || "").slice(m[0].length);
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.disabled = true;
+      box.checked = m[1].toLowerCase() === "x";
+      host.insertBefore(box, host.firstChild);
+      li.classList.add("task-item");
+      li.parentElement?.classList.add("task-list");
+    });
+  }
+
+  function imagePlaceholder(alt: string, src: string): HTMLElement {
+    const ph = document.createElement("span");
+    ph.className = "img-missing";
+    ph.textContent = alt ? `Image: ${alt}` : "Image not available";
+    ph.title = src;
+    return ph;
+  }
+
+  function buildToc() {
+    headings = Array.from(prose.querySelectorAll<HTMLElement>("h1, h2, h3"));
+    const used = new Map<string, number>();
+    const minLevel = Math.min(...headings.map((h) => Number(h.tagName[1])), 6);
+
+    tocList.replaceChildren();
+    tocLinks = headings.map((h, i) => {
+      let slug = slugify(h.textContent || "");
+      const n = used.get(slug) || 0;
+      used.set(slug, n + 1);
+      if (n) slug = `${slug}-${n}`;
+      h.id = `h-${slug}`;
+      h.dataset.slug = slug;
+      h.dataset.index = String(i);
+
+      const li = document.createElement("li");
+      li.className = `toc-l${Number(h.tagName[1]) - minLevel}`;
+      const a = document.createElement("a");
+      a.href = `#${slug}`;
+      a.textContent = h.textContent || "";
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        goTo(i);
+        closeToc();
+      });
+      li.append(a);
+      tocList.append(li);
+      return a;
+    });
+
+    tocEmpty.hidden = headings.length > 0;
+    document.body.classList.toggle("no-headings", headings.length === 0);
+    activeIndex = -1;
+  }
+
+  // ---------- Views ----------
+
+  function showReader() {
+    hasDoc = true;
+    landing.hidden = true;
+    reader.hidden = false;
+    dock.hidden = false;
+    document.querySelectorAll<HTMLElement>(".reader-only").forEach((el) => (el.hidden = false));
+    document.body.classList.add("reading");
+    errorEl.classList.remove("visible");
+  }
+
+  function showLanding() {
+    hasDoc = false;
+    landing.hidden = false;
+    reader.hidden = true;
+    dock.hidden = true;
+    document.querySelectorAll<HTMLElement>(".reader-only").forEach((el) => (el.hidden = true));
+    document.body.classList.remove("reading");
+    docName.textContent = "";
+    document.title = "Markdown Viewer · kramkarthik.com";
+    closeToc();
+    progressBar.style.transform = "scaleX(0)";
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function closeDocument() {
+    if (history.state?.view === "doc") {
+      history.back(); // popstate shows the landing view
+    } else {
+      showLanding();
+    }
+  }
+
+  window.addEventListener("popstate", (e) => {
+    if (e.state?.view === "doc" && prose.childNodes.length) showReader();
+    else showLanding();
+  });
+
+  // ---------- Contents drawer (narrow screens) ----------
+
+  const wideQuery = window.matchMedia("(min-width: 1180px)");
+
+  function openToc() {
+    if (wideQuery.matches) {
+      tocLinks[Math.max(activeIndex, 0)]?.focus();
+      return;
+    }
+    toc.classList.add("open");
+    scrim.hidden = false;
+    tocToggle.setAttribute("aria-expanded", "true");
+    tocLinks[activeIndex]?.scrollIntoView({ block: "center" });
+  }
+
+  function closeToc() {
+    toc.classList.remove("open");
+    scrim.hidden = true;
+    tocToggle.setAttribute("aria-expanded", "false");
+  }
+
+  tocToggle.addEventListener("click", () => (toc.classList.contains("open") ? closeToc() : openToc()));
+  $("tocClose").addEventListener("click", closeToc);
+  scrim.addEventListener("click", closeToc);
+  $("currentBtn").addEventListener("click", openToc);
+  wideQuery.addEventListener("change", closeToc);
+
+  // ---------- Section navigation ----------
+
+  const HEADER_OFFSET = 88;
+
+  // While a smooth scroll is running, repeated next/prev presses step from
+  // the section being scrolled to, not from the one still under the header.
+  let navTarget = -1;
+  let navTimer = 0;
+  function settleNav(delay: number) {
+    clearTimeout(navTimer);
+    navTimer = window.setTimeout(() => (navTarget = -1), delay);
+  }
+
+  function goTo(index: number) {
+    const h = headings[index];
+    if (!h) return;
+    navTarget = index;
+    settleNav(1500); // fallback for browsers without "scrollend"
+    h.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  }
+
+  function scrollToTop() {
+    navTarget = -1;
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  }
+
+  function computeActive(): number {
+    let idx = -1;
+    for (let i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= HEADER_OFFSET + 8) idx = i;
+      else break;
+    }
+    // At the very bottom, the last sections may never reach the top; count
+    // the last heading that is on screen as the current one.
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) {
+      for (let i = headings.length - 1; i > idx; i--) {
+        if (headings[i].getBoundingClientRect().top < window.innerHeight) {
+          idx = i;
+          break;
+        }
+      }
+    }
+    return idx;
+  }
+
+  function updateScrollState() {
+    if (!hasDoc || reader.hidden) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(1, window.scrollY / max) : 1;
+    progressBar.style.transform = `scaleX(${pct})`;
+    document.body.classList.toggle("scrolled", window.scrollY > 8);
+
+    const idx = computeActive();
+    if (idx !== activeIndex) {
+      tocLinks[activeIndex]?.classList.remove("active");
+      tocLinks[activeIndex]?.removeAttribute("aria-current");
+      activeIndex = idx;
+      const link = tocLinks[idx];
+      if (link) {
+        link.classList.add("active");
+        link.setAttribute("aria-current", "location");
+        if (wideQuery.matches) {
+          const box = toc.querySelector(".toc-inner") as HTMLElement;
+          const top = link.offsetTop - box.clientHeight / 2;
+          box.scrollTo({ top, behavior: "auto" });
+        }
+      }
+    }
+
+    const n = headings.length;
+    prevBtn.disabled = window.scrollY < 4;
+    nextBtn.disabled = activeIndex >= n - 1;
+    dockCount.textContent = n ? `${Math.max(activeIndex + 1, 0)}/${n}` : "";
+    dockLabel.textContent = n
+      ? activeIndex >= 0
+        ? headings[activeIndex].textContent || ""
+        : "Introduction"
+      : "No sections";
+  }
+
+  function next() {
+    const base = navTarget >= 0 ? navTarget : activeIndex;
+    if (base < headings.length - 1) goTo(base + 1);
+  }
+
+  function prev() {
+    if (navTarget >= 0) {
+      if (navTarget > 0) goTo(navTarget - 1);
+      else scrollToTop();
+      return;
+    }
+    // Mid-way through a section, "previous" first returns to its start.
+    const cur = headings[activeIndex];
+    if (cur && cur.getBoundingClientRect().top < HEADER_OFFSET - 40) goTo(activeIndex);
+    else if (activeIndex > 0) goTo(activeIndex - 1);
+    else scrollToTop();
+  }
+
+  let ticking = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        updateScrollState();
+      });
+    },
+    { passive: true },
+  );
+  window.addEventListener("resize", updateScrollState);
+  window.addEventListener("scrollend", () => {
+    navTarget = -1;
+    updateScrollState();
+  });
+
+  prevBtn.addEventListener("click", prev);
+  nextBtn.addEventListener("click", next);
+  $("topBtn").addEventListener("click", scrollToTop);
+  $("endTop").addEventListener("click", scrollToTop);
+
+  // In-document anchors (#some-heading) and copy buttons.
+  prose.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement;
+    const copy = target.closest(".copy-btn") as HTMLButtonElement | null;
+    if (copy) {
+      const code = copy.closest(".code-block")?.querySelector("pre")?.textContent || "";
+      navigator.clipboard?.writeText(code).then(() => {
+        copy.textContent = "Copied";
+        setTimeout(() => (copy.textContent = "Copy"), 1400);
+      });
+      return;
+    }
+    const a = target.closest("a[href^='#']") as HTMLAnchorElement | null;
+    if (!a) return;
+    e.preventDefault();
+    const slug = decodeURIComponent(a.getAttribute("href")!.slice(1));
+    const idx = headings.findIndex((h) => h.dataset.slug === slug || h.dataset.slug === slugify(slug));
+    if (idx >= 0) goTo(idx);
+  });
+
+  // ---------- Keyboard ----------
+
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === "Escape") {
+      closeToc();
+      return;
+    }
+    if (!hasDoc || reader.hidden) return;
+    const actions: Record<string, () => void> = {
+      n: next,
+      j: next,
+      p: prev,
+      k: prev,
+      t: scrollToTop,
+      c: () => (toc.classList.contains("open") ? closeToc() : openToc()),
+      o: () => fileInput.click(),
+    };
+    const action = actions[e.key.toLowerCase()];
+    if (action) {
+      e.preventDefault();
+      action();
+    }
+  });
+
+  // ---------- Picking and dropping files ----------
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  $("openBtn").addEventListener("click", () => fileInput.click());
+  $("closeBtn").addEventListener("click", closeDocument);
+  fileInput.addEventListener("change", () => {
+    openFile(fileInput.files?.[0]);
+    fileInput.value = "";
+  });
+
+  let dragDepth = 0;
+  const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types || []).includes("Files");
+
+  window.addEventListener("dragenter", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add("dragging");
+  });
+  window.addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  });
+  window.addEventListener("dragleave", (e) => {
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) document.body.classList.remove("dragging");
+  });
+  window.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove("dragging");
+    openFile(e.dataTransfer?.files?.[0]);
+  });
+
+  // ---------- Sample ----------
+
+  const SAMPLE = `---
+title: A quiet place to read markdown
+summary: A short sample that shows how this viewer renders a document.
+---
+
+Markdown is meant to be read. This viewer turns a \`.md\` or \`.mdx\` file into a calm, single-column article, the way a good reading app would.
+
+Everything happens **in your browser**. The file is read with the File API and rendered on this page. It is never uploaded.
+
+## Getting around
+
+Long documents are easier with a map. Use the contents panel to jump to any section, or the bar at the bottom of the screen:
+
+- **‹ and ›** move to the previous or next section
+- **↑** goes back to the top
+- The label in the middle shows where you are
+
+There are keyboard shortcuts too: press \`n\` for next, \`p\` for previous, \`t\` for top and \`c\` for contents.
+
+## What renders
+
+### Text
+
+You get *emphasis*, **strong text**, ~~strikethrough~~, \`inline code\` and [links](https://commonmark.org). Plain URLs like https://example.com become links on their own.
+
+> A blockquote looks like this. It's good for the line you want people to remember.
+
+### Lists
+
+1. Numbered lists
+2. Nested items
+   - like this one
+3. And task lists:
+
+- [x] Open a markdown file
+- [ ] Read it from start to finish
+
+### Code
+
+\`\`\`js
+function greet(name) {
+  return \`Hello, \${name}!\`;
+}
+\`\`\`
+
+### Tables
+
+| Shortcut | Action           |
+| -------- | ---------------- |
+| n / j    | Next section     |
+| p / k    | Previous section |
+| t        | Back to top      |
+| c        | Contents         |
+| o        | Open a file      |
+
+---
+
+## That's it
+
+Drop another file anywhere on the page to open it, or press **Open** at the top.
+`;
+
+  $("sampleBtn").addEventListener("click", () => renderDocument(SAMPLE, "sample.md"));
+</script>
+
+<style is:global>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f7f5;
+    --bg-sunk: #f2f2f0;
+    --text: #242424;
+    --ink: #111111;
+    --muted: #6b6b6b;
+    --faint: #9a9a9a;
+    --rule: #ebebeb;
+    --rule-strong: #d6d6d6;
+    --accent: #1a7f5a;
+    --accent-soft: rgba(26, 127, 90, 0.08);
+    --glass: rgba(255, 255, 255, 0.86);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.1);
+
+    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    --topbar-h: 60px;
+    --measure: 680px;
+    color-scheme: light;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* ---------- Top bar ---------- */
+
+  .progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 2px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--topbar-h);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+  body.scrolled .topbar {
+    border-bottom-color: var(--rule);
+  }
+
+  .home {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px 6px 4px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .home:hover {
+    color: var(--ink);
+    background: var(--bg-sunk);
+  }
+
+  .doc-name {
+    max-width: 42vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .top-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .ghost-btn:hover {
+    color: var(--ink);
+    background: var(--bg-sunk);
+  }
+  .ghost-btn.icon-only {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* ---------- Landing ---------- */
+
+  .landing {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: clamp(40px, 11vh, 120px) 24px 80px;
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .landing-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(40px, 7vw, 56px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .lede {
+    max-width: 520px;
+    margin: 20px auto 44px;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .lede code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--bg-sunk);
+    color: var(--text);
+  }
+
+  .dropzone {
+    width: 100%;
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 40px 24px;
+    border: 1.5px dashed var(--rule-strong);
+    border-radius: 20px;
+    background: var(--bg-soft);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+  .dropzone:hover,
+  body.dragging .dropzone {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  body.dragging .dropzone {
+    transform: scale(1.01);
+  }
+  .dropzone:focus-visible {
+    border-radius: 20px;
+  }
+
+  .dz-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    background: var(--bg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--rule);
+    color: var(--accent);
+  }
+  .dz-icon svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 1.5;
+  }
+
+  .dz-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .dz-sub {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .dz-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .dz-types {
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+  }
+
+  .error {
+    display: none;
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: #c0392b;
+  }
+  .error.visible {
+    display: block;
+  }
+
+  .privacy {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    max-width: 460px;
+    margin: 28px auto 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+    text-align: left;
+  }
+  .privacy svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--accent);
+  }
+  .privacy strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sample-link {
+    margin-top: 36px;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    color: var(--faint);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .sample-link:hover {
+    color: var(--ink);
+  }
+
+  /* ---------- Reader layout ---------- */
+
+  .reader {
+    padding: 48px 24px 160px;
+  }
+
+  .article {
+    max-width: var(--measure);
+    margin: 0 auto;
+  }
+
+  @media (min-width: 1180px) {
+    .reader {
+      display: grid;
+      grid-template-columns: minmax(200px, 260px) minmax(0, var(--measure)) minmax(200px, 260px);
+      justify-content: center;
+      column-gap: 56px;
+    }
+    .article {
+      grid-column: 2;
+      margin: 0;
+    }
+    body.no-headings .toc {
+      visibility: hidden;
+    }
+  }
+
+  /* ---------- Contents ---------- */
+
+  .toc {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .toc-inner {
+    position: sticky;
+    top: calc(var(--topbar-h) + 32px);
+    max-height: calc(100vh - var(--topbar-h) - 120px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 8px;
+    scrollbar-width: thin;
+  }
+  .toc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .toc-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .toc-close {
+    display: none;
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--rule);
+  }
+  .toc-list a {
+    display: block;
+    margin-left: -1px;
+    padding: 6px 0 6px 14px;
+    border-left: 2px solid transparent;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .toc-list a:hover {
+    color: var(--ink);
+  }
+  .toc-list a.active {
+    color: var(--ink);
+    font-weight: 500;
+    border-left-color: var(--accent);
+  }
+  .toc-list .toc-l1 a {
+    padding-left: 28px;
+    font-size: 13.5px;
+  }
+  .toc-list .toc-l2 a {
+    padding-left: 42px;
+    font-size: 13px;
+  }
+  .toc-empty {
+    margin: 0;
+    font-size: 14px;
+    color: var(--faint);
+  }
+  .kbd-hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin: 24px 0 0;
+    font-size: 12px;
+    line-height: 2;
+    color: var(--faint);
+  }
+  kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--rule-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  @media (max-width: 1179px) {
+    .toc {
+      position: fixed;
+      z-index: 70;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(340px, 86vw);
+      padding: 20px 16px 24px 24px;
+      background: var(--bg);
+      box-shadow: var(--shadow);
+      transform: translateX(-104%);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.28s;
+      visibility: hidden;
+    }
+    .toc.open {
+      transform: none;
+      visibility: visible;
+    }
+    .toc-inner {
+      position: static;
+      max-height: 100%;
+      height: 100%;
+    }
+    .toc-close {
+      display: inline-flex;
+    }
+  }
+
+  @media (min-width: 1180px) {
+    #tocToggle {
+      display: none;
+    }
+  }
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    background: rgba(0, 0, 0, 0.28);
+    animation: fade-in 0.2s ease;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Article ---------- */
+
+  .article-header {
+    margin-bottom: 40px;
+  }
+  .article-title {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: clamp(32px, 5vw, 42px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.016em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+  .article-desc {
+    margin: 14px 0 0;
+    font-family: var(--sans);
+    font-size: 20px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    margin: 24px 0 0;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .article-meta span:first-child {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .article-meta span + span::before {
+    content: "·";
+    margin: 0 10px;
+    color: var(--faint);
+  }
+
+  .prose {
+    font-family: var(--serif);
+    font-size: 20px;
+    line-height: 1.6;
+    letter-spacing: -0.003em;
+    color: var(--text);
+    overflow-wrap: break-word;
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose dl,
+  .prose details,
+  .prose .table-wrap,
+  .prose .code-block,
+  .prose blockquote,
+  .prose figure {
+    margin: 0 0 1.5em;
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    font-family: var(--sans);
+    color: var(--ink);
+    letter-spacing: -0.014em;
+    line-height: 1.25;
+    scroll-margin-top: calc(var(--topbar-h) + 24px);
+  }
+  .prose h1 {
+    margin: 1.9em 0 0.55em;
+    font-size: 30px;
+    font-weight: 700;
+  }
+  .prose h2 {
+    margin: 1.75em 0 0.5em;
+    font-size: 25px;
+    font-weight: 700;
+  }
+  .prose h3 {
+    margin: 1.6em 0 0.45em;
+    font-size: 20px;
+    font-weight: 650;
+  }
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    margin: 1.5em 0 0.4em;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .prose h5,
+  .prose h6 {
+    color: var(--muted);
+  }
+
+  .prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--faint);
+    transition: text-decoration-color 0.15s ease, color 0.15s ease;
+  }
+  .prose a:hover {
+    text-decoration-color: currentColor;
+    color: var(--ink);
+  }
+  .prose a.dead-link {
+    text-decoration-style: dotted;
+    cursor: help;
+  }
+
+  .prose strong,
+  .prose b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .prose mark {
+    background: rgba(255, 214, 10, 0.32);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-left: 1.5em;
+  }
+  .prose li {
+    margin: 0.4em 0;
+    padding-left: 0.3em;
+  }
+  .prose li > ul,
+  .prose li > ol {
+    margin: 0.4em 0 0;
+  }
+  .prose li > p {
+    margin: 0 0 0.6em;
+  }
+  .prose ul > li::marker {
+    color: var(--muted);
+  }
+  .prose ol > li::marker {
+    color: var(--muted);
+    font-feature-settings: "tnum";
+  }
+  .prose ul.task-list {
+    list-style: none;
+    padding-left: 0.2em;
+  }
+  .prose .task-item input {
+    width: 1em;
+    height: 1em;
+    margin: 0 0.6em 0 0;
+    vertical-align: -0.1em;
+    accent-color: var(--accent);
+  }
+
+  .prose blockquote {
+    margin-left: -23px;
+    padding-left: 20px;
+    border-left: 3px solid var(--ink);
+    font-style: italic;
+    color: var(--text);
+  }
+  .prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
+  @media (max-width: 760px) {
+    .prose blockquote {
+      margin-left: 0;
+    }
+  }
+
+  .prose hr {
+    border: 0;
+    height: auto;
+    margin: 2.4em 0;
+    text-align: center;
+  }
+  .prose hr::before {
+    content: "···";
+    font-family: var(--serif);
+    font-size: 28px;
+    letter-spacing: 0.6em;
+    padding-left: 0.6em;
+    color: var(--ink);
+  }
+
+  .prose code,
+  .prose kbd,
+  .prose samp {
+    font-family: var(--mono);
+  }
+  .prose :not(pre) > code {
+    padding: 0.12em 0.36em;
+    border-radius: 4px;
+    background: var(--bg-sunk);
+    font-size: 0.78em;
+    color: var(--ink);
+  }
+
+  .code-block {
+    position: relative;
+    border-radius: 8px;
+    background: var(--bg-soft);
+    border: 1px solid var(--rule);
+  }
+  .code-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--sans);
+  }
+  .code-lang {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .copy-btn {
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .copy-btn:hover {
+    background: var(--bg-sunk);
+    color: var(--ink);
+  }
+  .code-block pre {
+    margin: 0;
+    padding: 18px 20px 20px;
+    overflow-x: auto;
+    font-size: 14.5px;
+    line-height: 1.65;
+    tab-size: 2;
+    color: var(--text);
+  }
+
+  .prose img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 2em auto;
+    border-radius: 4px;
+  }
+  .prose figure img {
+    margin-bottom: 0.6em;
+  }
+  .prose figcaption {
+    font-family: var(--sans);
+    font-size: 14px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .img-missing {
+    display: inline-flex;
+    padding: 10px 14px;
+    border: 1px dashed var(--rule-strong);
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--faint);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  .prose th,
+  .prose td {
+    padding: 10px 14px 10px 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose th {
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom-color: var(--rule-strong);
+  }
+  .prose tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .prose details {
+    padding: 12px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  .prose summary {
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .prose details[open] summary {
+    margin-bottom: 0.6em;
+  }
+
+  .prose dt {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .prose dd {
+    margin: 0 0 0.6em 1.2em;
+  }
+
+  .article-end {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    margin-top: 72px;
+  }
+  .end-mark {
+    font-family: var(--serif);
+    font-size: 28px;
+    letter-spacing: 0.6em;
+    padding-left: 0.6em;
+    color: var(--faint);
+  }
+  .text-btn {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .text-btn:hover {
+    color: var(--ink);
+    background: var(--bg-sunk);
+  }
+
+  /* ---------- Section dock ---------- */
+
+  .dock {
+    position: fixed;
+    z-index: 55;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100vw - 24px);
+    padding: 5px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    box-shadow: var(--shadow);
+    animation: dock-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes dock-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 12px);
+    }
+  }
+
+  .dock-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  }
+  .dock-btn:hover:not(:disabled) {
+    background: var(--bg-sunk);
+    color: var(--ink);
+  }
+  .dock-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .dock-current {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    width: clamp(140px, 36vw, 300px);
+    height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease;
+  }
+  .dock-current:hover {
+    background: var(--bg-sunk);
+  }
+  .dock-count {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .dock-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .dock-count:empty {
+    display: none;
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: var(--rule-strong);
+  }
+
+  body.no-headings .dock-current,
+  body.no-headings #prevBtn,
+  body.no-headings #nextBtn,
+  body.no-headings .dock-sep {
+    display: none;
+  }
+
+  /* ---------- Drag overlay ---------- */
+
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  body.reading.dragging .drop-overlay {
+    opacity: 1;
+  }
+  .drop-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 64px;
+    border: 1.5px dashed var(--accent);
+    border-radius: 20px;
+    background: var(--bg);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .drop-card svg {
+    width: 28px;
+    height: 28px;
+    color: var(--accent);
+  }
+
+  /* ---------- Small screens ---------- */
+
+  @media (max-width: 640px) {
+    .topbar {
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .doc-name {
+      display: none;
+    }
+    .topbar {
+      grid-template-columns: 1fr auto;
+    }
+    .ghost-btn:not(.icon-only) span {
+      display: none;
+    }
+    .ghost-btn:not(.icon-only) {
+      width: 34px;
+      padding: 0;
+      justify-content: center;
+    }
+    .reader {
+      padding: 28px 20px 140px;
+    }
+    .prose {
+      font-size: 18px;
+      line-height: 1.62;
+    }
+    .prose h2 {
+      font-size: 22px;
+    }
+    .prose h3 {
+      font-size: 19px;
+    }
+    .dropzone {
+      min-height: 220px;
+    }
+  }
+
+  @media (hover: none) {
+    .kbd-hint {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
