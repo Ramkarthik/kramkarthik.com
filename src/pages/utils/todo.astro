@@ -6,7 +6,10 @@ import Analytics from "@/components/Analytics.astro";
 
 const title = "To-do";
 const description =
-  "Simple to-do and shopping lists with your own statuses and due dates. Everything is saved in your browser.";
+  "Simple to-do and shopping lists with your own statuses and due dates. No account needed: everything is saved in your browser.";
+const url = new URL("/utils/todo", Astro.site).href;
+const image = new URL("/todo/social.png", Astro.site).href;
+const imageAlt = "A shopping list and a to-do list shown on two phones, one in the light theme and one in the dark theme.";
 ---
 
 <!doctype html>
@@ -21,9 +24,32 @@ const description =
     <meta name="theme-color" content="#f1f1f4" />
     <title>{title} · kramkarthik.com</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="kramkarthik.com" />
+    <meta property="og:url" content={url} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@Ramkarthik" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+
+    <!-- Home screen shortcut: name, icon, and opening without browser bars -->
+    <link rel="icon" href="/todo/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/todo/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/todo/apple-touch-icon.png" />
+    <link rel="manifest" href="/todo/manifest.webmanifest" />
+    <meta name="application-name" content={title} />
+    <meta name="apple-mobile-web-app-title" content={title} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <script is:inline>
       // Runs before first paint so the page never flashes the wrong theme.
       (function () {
@@ -49,13 +75,19 @@ const description =
     <div class="app">
       <aside class="home" id="home" aria-label="Lists">
         <header class="bar">
-          <a class="bar-btn" href="/" title="Go to the homepage">
+          <a class="bar-btn site-link" href="/" title="Go to the homepage">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
             <span>kramkarthik.com</span>
           </a>
-          <button type="button" class="bar-btn round" id="newListBtn" aria-label="New list">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-          </button>
+          <div class="bar-actions">
+            <button type="button" class="bar-btn round" id="newListBtn" aria-label="New list">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            </button>
+            <button type="button" class="bar-btn round" id="themeBtn" aria-label="Switch theme" title="Switch theme">
+              <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"></path></svg>
+              <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>
+            </button>
+          </div>
         </header>
         <h1 class="large-title">Lists</h1>
         <ul class="group" id="lists"></ul>
@@ -65,12 +97,6 @@ const description =
           <button type="button" class="btn" data-starter="Shopping" data-color="green">Start a shopping list</button>
         </div>
         <footer class="home-foot">
-          <fieldset class="segmented" id="themePicker">
-            <legend class="sr">Theme</legend>
-            <label><input type="radio" name="theme" value="system" /><span>System</span></label>
-            <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
-            <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
-          </fieldset>
           <p>Your lists are saved in this browser only.</p>
         </footer>
       </aside>
@@ -1442,24 +1468,17 @@ const description =
     }),
   );
 
-  const themePicker = $("themePicker");
-  const paintTheme = () => {
-    let pref = "system";
+  // Switching back to what the system uses drops the override, so the page
+  // goes back to following the system setting.
+  $("themeBtn").addEventListener("click", () => {
+    const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     try {
-      pref = localStorage.getItem(THEME_KEY) ?? "system";
-    } catch {}
-    const input = themePicker.querySelector<HTMLInputElement>(`input[value="${pref === "light" || pref === "dark" ? pref : "system"}"]`);
-    if (input) input.checked = true;
-  };
-  themePicker.addEventListener("change", (e) => {
-    const value = (e.target as HTMLInputElement).value;
-    try {
-      if (value === "system") localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, value);
+      if (next === system) localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
     } catch {}
     window.dispatchEvent(new Event("todo:theme"));
   });
-  paintTheme();
 
   // Collapse the large title into the bar as it scrolls away.
   new IntersectionObserver(([e]) => $("detailBar").classList.toggle("scrolled", !e.isIntersecting), {
@@ -1478,7 +1497,6 @@ const description =
     render();
   };
   window.addEventListener("storage", (e) => {
-    if (e.key === THEME_KEY || e.key === null) paintTheme();
     if (e.key === KEY || e.key === null) reload();
   });
   window.addEventListener("pageshow", (e) => e.persisted && reload());
@@ -1680,6 +1698,26 @@ const description =
     justify-content: center;
     width: 44px;
     margin-right: -10px;
+  }
+  .bar-actions {
+    display: flex;
+    margin-left: auto;
+  }
+  .bar-actions .bar-btn {
+    margin-right: 0;
+  }
+  .bar-actions .bar-btn:last-child {
+    margin-right: -10px;
+  }
+  :root:not([data-theme="dark"]) .sun,
+  :root[data-theme="dark"] .moon {
+    display: none;
+  }
+  /* Opened from the home screen it is its own app, so drop the site link. */
+  @media (display-mode: standalone) {
+    .site-link {
+      visibility: hidden;
+    }
   }
   .bar-btn.strong {
     font-weight: 650;
@@ -2114,49 +2152,8 @@ const description =
     text-align: center;
   }
   .home-foot p {
-    margin: 12px 0 0;
-  }
-  .segmented {
-    display: flex;
-    min-width: 0;
     margin: 0;
-    padding: 3px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--fill);
   }
-  .segmented label {
-    position: relative;
-    flex: 1;
-  }
-  .segmented input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .segmented span {
-    display: grid;
-    place-items: center;
-    min-height: 38px;
-    border-radius: 9px;
-    color: var(--text);
-    font-weight: 500;
-  }
-  .segmented input:checked + span {
-    background: var(--surface);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
-  }
-  :root[data-theme="dark"] .segmented input:checked + span {
-    background: #494952;
-  }
-  .segmented input:focus-visible + span {
-    outline: 2px solid var(--tint);
-  }
-
   /* ---------- Composer ---------- */
 
   .composer {
