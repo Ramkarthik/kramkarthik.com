@@ -69,6 +69,19 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
         window.addEventListener("todo:theme", apply);
       })();
     </script>
+    <script is:inline>
+      // A shared list arrives as #share=… Take it out of the address before the
+      // analytics script below reads the URL, and keep it until it's answered.
+      (function () {
+        var match = /^#share=(.+)$/.exec(location.hash);
+        if (!match) return;
+        window.__sharedList = match[1];
+        try {
+          sessionStorage.setItem("kk-todo:shared", match[1]);
+        } catch (e) {}
+        history.replaceState(null, "", location.pathname + location.search);
+      })();
+    </script>
     <Analytics />
   </head>
   <body data-view="home">
@@ -108,7 +121,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
             <span>Lists</span>
           </button>
           <span class="bar-title" id="barTitle" aria-hidden="true"></span>
-          <button type="button" class="bar-btn" id="editListBtn">Edit list</button>
+          <div class="bar-actions">
+            <button type="button" class="bar-btn round" id="shareBtn" aria-label="Share list" title="Share list">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m0 0L8 7.5m4-4l4 4M8 11H6.5A1.5 1.5 0 005 12.5v6A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5v-6a1.5 1.5 0 00-1.5-1.5H16"></path></svg>
+            </button>
+            <button type="button" class="bar-btn" id="editListBtn">Edit list</button>
+          </div>
         </header>
         <div class="column">
           <h1 class="large-title tinted" id="listTitle" tabindex="-1"></h1>
@@ -1077,16 +1095,20 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   function openSheet(o: {
     title: string;
     done: string;
-    body: Node[];
+    body: Child[];
     cancel?: boolean; // show Cancel: leaving the sheet any other way than Done discards
     onDone: () => void;
     focus?: HTMLElement;
+    color?: Color;
   }) {
     sheetSpring?.stop();
+    if (o.color) panel.style.setProperty("--tint", `var(--c-${o.color})`);
+    else panel.style.removeProperty("--tint");
+    $<HTMLButtonElement>("sheetDone").disabled = false;
     $("sheetTitle").textContent = o.title;
     $("sheetDone").textContent = o.done;
     $("sheetCancel").style.visibility = o.cancel ? "" : "hidden";
-    $("sheetBody").replaceChildren(...o.body);
+    $("sheetBody").replaceChildren(...o.body.filter((n): n is Node => n instanceof Node));
     $("sheetBody").scrollTop = 0;
     onDone = o.onDone;
     onDismiss = o.cancel ? null : o.onDone;
@@ -1257,6 +1279,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       onkeydown: (e: KeyboardEvent) => {
         if (e.key === "Enter" && !e.isComposing) $("sheetDone").click();
       },
+      onpaste: (e: ClipboardEvent) => {
+        const code = !existing && /#share=([\w-]+)/.exec(e.clipboardData?.getData("text/plain") ?? "")?.[1];
+        if (!code) return;
+        e.preventDefault();
+        void importSheet(code);
+      },
     });
 
     const swatches = h("div", { class: "swatches", role: "group", "aria-label": "Color" });
@@ -1396,6 +1424,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       focus: existing ? undefined : name,
       body: [
         name,
+        !existing && h("p", { class: "note" }, "Got a shared list? Paste its link here."),
         field("Color", swatches),
         field("Statuses", rows, addStatus, note),
         ...(existing
@@ -1452,7 +1481,219 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     });
   }
 
+  // ---------- Sharing ----------
+
+  // The whole list travels in the link: "1" + base64url(deflate(JSON)). It sits
+  // after the # so it is never sent to a server.
+  const MAX_SHARED_BYTES = 1_000_000;
+
+  async function pipe(bytes: Uint8Array, through: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+    const reader = new Blob([bytes]).stream().pipeThrough(through).getReader();
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_SHARED_BYTES) throw new Error("too big"); // a tiny link can unpack to a huge one
+      parts.push(value);
+    }
+    return new Uint8Array(await new Blob(parts).arrayBuffer());
+  }
+
+  async function encodeList(l: List): Promise<string> {
+    const data = {
+      n: l.name,
+      c: l.color,
+      s: l.statuses.map((s) => [s.name, s.color, s.done ? 1 : 0]),
+      i: l.items.map((i) => {
+        const status = l.statuses.indexOf(statusOf(l, i));
+        return i.due ? [i.text, status, i.due] : [i.text, status];
+      }),
+    };
+    const bytes = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream("deflate-raw"));
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return "1" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  // Links can come from anyone, so everything is checked and gets fresh ids.
+  async function decodeList(code: string): Promise<List> {
+    if (code[0] !== "1") throw new Error("unknown version");
+    const bin = atob(code.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = await pipe(
+      Uint8Array.from(bin, (c) => c.charCodeAt(0)),
+      new DecompressionStream("deflate-raw"),
+    );
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof data?.n !== "string" || !Array.isArray(data.s) || !Array.isArray(data.i)) throw new Error("not a list");
+    const statuses = asArray(data.s)
+      .slice(0, 50)
+      .map((s) => ({ id: uid(), name: str(s[0], "Status").slice(0, 40), color: s[1], done: !!s[2] }));
+    const items = asArray(data.i).map((i) => ({
+      text: str(i[0]).slice(0, 500),
+      status: statuses[i[1]]?.id,
+      due: i[2],
+    }));
+    const raw = { name: data.n.trim().slice(0, 80) || "Shared list", color: data.c, statuses, items };
+    return normalize({ lists: [raw] }).lists[0];
+  }
+
+  async function shareList(l: List) {
+    let url: string;
+    try {
+      url = `${location.origin}${location.pathname}#share=${await encodeList(l)}`;
+    } catch {
+      showToast("Couldn’t make a link. This browser may be too old.");
+      return;
+    }
+    // Phones get the system share sheet; elsewhere a copied link is handier.
+    if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: l.name, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return; // closed the share sheet
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied. It has a copy of this list.");
+    } catch {
+      showToast("Couldn’t copy the link.");
+    }
+  }
+
+  const nameTaken = (name: string) =>
+    state.lists.some((l) => l.name.trim().toLowerCase() === name.trim().toLowerCase());
+  function freeName(name: string): string {
+    let n = 2;
+    while (nameTaken(`${name} ${n}`)) n++;
+    return `${name} ${n}`;
+  }
+
+  function forgetShared() {
+    try {
+      sessionStorage.removeItem("kk-todo:shared");
+    } catch {}
+  }
+
+  async function importSheet(code: string) {
+    let shared: List;
+    try {
+      shared = await decodeList(code);
+    } catch {
+      forgetShared();
+      showToast("That shared link is incomplete or damaged. Ask for a new one.");
+      return;
+    }
+    // Finish an edit that is open right now instead of dropping it.
+    if (sheet.open && onDismiss) {
+      const finish = onDismiss;
+      onDone = onDismiss = null;
+      finish();
+    }
+
+    const name = h("input", {
+      type: "text",
+      class: "input",
+      maxlength: 80,
+      "aria-label": "List name",
+      "aria-describedby": "nameNote",
+      enterkeyhint: "done",
+      value: shared.name,
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === "Enter" && !e.isComposing) $("sheetDone").click();
+      },
+    });
+    const note = h("div", { id: "nameNote", "aria-live": "polite" });
+    const check = () => {
+      const value = name.value.trim();
+      const taken = nameTaken(value);
+      $<HTMLButtonElement>("sheetDone").disabled = !value || taken;
+      name.toggleAttribute("aria-invalid", taken);
+      if (!taken) {
+        note.replaceChildren();
+        return;
+      }
+      const free = freeName(value);
+      note.replaceChildren(
+        h("p", { class: "note warn" }, `You already have a list called “${value}”. Give this one a different name.`),
+        h(
+          "button",
+          {
+            type: "button",
+            class: "chip",
+            onclick: () => {
+              name.value = free;
+              check();
+              $("sheetDone").focus();
+            },
+          },
+          `Use “${free}”`,
+        ),
+      );
+    };
+    name.addEventListener("input", check);
+
+    const simple = isSimple(shared);
+    const preview = shared.items.map((i) => {
+      const status = statusOf(shared, i);
+      const due = i.due ? dueInfo(i.due, status.done) : null;
+      return h(
+        "li",
+        { class: `row item${status.done ? " is-done" : ""}` },
+        h(
+          "span",
+          { class: "check", style: tint(status.done || !simple ? status.color : shared.color) },
+          h("span", { class: "check-dot" }, status.done && icon(CHECK)),
+        ),
+        h(
+          "div",
+          { class: "item-main" },
+          h("span", { class: "item-text" }, i.text, status.done && h("span", { class: "sr" }, " (done)")),
+          (due || !simple) &&
+            h(
+              "div",
+              { class: "item-meta" },
+              !simple && h("span", { class: "status-pill", style: tint(status.color) }, status.name),
+              due && h("span", { class: `due ${due.tone}` }, due.label),
+            ),
+        ),
+      );
+    });
+
+    openSheet({
+      title: "Add shared list?",
+      done: "Add",
+      cancel: true,
+      color: shared.color,
+      body: [
+        name,
+        note,
+        field(
+          shared.items.length ? count(shared.items.length) : "No items yet",
+          preview.length > 0 && h("ul", { class: "group" }, ...preview),
+        ),
+        h("p", { class: "note after" }, "You’ll get your own copy. Changes you make won’t show up for the person who shared it."),
+      ],
+      onDone: () => {
+        forgetShared();
+        shared.name = name.value.trim() || shared.name;
+        mutate(() => void state.lists.push(shared));
+        openList(shared.id);
+      },
+    });
+    onDismiss = forgetShared;
+    check();
+  }
+
   // ---------- Wiring ----------
+
+  $("shareBtn").addEventListener("click", () => {
+    const l = currentList();
+    if (l) void shareList(l);
+  });
 
   $("newListBtn").addEventListener("click", () => listSheet());
   $("editListBtn").addEventListener("click", () => {
@@ -1486,6 +1727,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   }).observe($("listTitle"));
 
   window.addEventListener("hashchange", () => {
+    // A shared link opened in a tab that already shows this page.
+    const code = /^#share=(.+)$/.exec(location.hash)?.[1];
+    if (code) {
+      history.replaceState(null, "", location.pathname);
+      void importSheet(code);
+    }
     if (!hashId()) cameFromHome = false;
     render();
   });
@@ -1512,6 +1759,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   document.addEventListener("visibilitychange", checkDay);
 
   render();
+
+  let pendingShare = (window as unknown as { __sharedList?: string }).__sharedList;
+  try {
+    pendingShare ??= sessionStorage.getItem("kk-todo:shared") ?? undefined; // reloaded before answering
+  } catch {}
+  if (pendingShare) void importSheet(pendingShare);
 </script>
 
 <style is:global>
@@ -1706,7 +1959,10 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   .bar-actions .bar-btn {
     margin-right: 0;
   }
-  .bar-actions .bar-btn:last-child {
+  #shareBtn {
+    margin-right: 6px;
+  }
+  .bar-actions .bar-btn.round:last-child {
     margin-right: -10px;
   }
   :root:not([data-theme="dark"]) .sun,
@@ -2364,6 +2620,23 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   }
   .sheet .chip:not([aria-pressed="true"], .on) {
     background: var(--surface);
+  }
+  .note.warn {
+    margin: 10px 0;
+    color: var(--c-red);
+  }
+  .note.after {
+    margin-top: 14px;
+  }
+  .input + .note {
+    margin-top: 10px;
+  }
+  .input[aria-invalid] {
+    border-color: var(--c-red);
+  }
+  .sheet-head .bar-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
   .swatches {
     display: grid;
