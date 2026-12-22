@@ -1,0 +1,2567 @@
+---
+// To-do: a standalone tool page for to-do and shopping lists. Like the markdown
+// viewer, it deliberately does not use the blog's Base layout or style.css.
+// Everything is kept in localStorage; nothing leaves the browser.
+import Analytics from "@/components/Analytics.astro";
+
+const title = "To-do";
+const description =
+  "Simple to-do and shopping lists with your own statuses and due dates. Everything is saved in your browser.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f1f1f4" />
+    <title>{title} · kramkarthik.com</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.ico" />
+    <script is:inline>
+      // Runs before first paint so the page never flashes the wrong theme.
+      (function () {
+        var system = matchMedia("(prefers-color-scheme: dark)");
+        function apply() {
+          var pref = null;
+          try {
+            pref = localStorage.getItem("kk-todo:theme");
+          } catch (e) {}
+          var dark = pref === "dark" || (pref !== "light" && system.matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          document.querySelector('meta[name="theme-color"]').content = dark ? "#0e0e11" : "#f1f1f4";
+        }
+        apply();
+        system.addEventListener("change", apply);
+        window.addEventListener("storage", apply);
+        window.addEventListener("todo:theme", apply);
+      })();
+    </script>
+    <Analytics />
+  </head>
+  <body data-view="home">
+    <div class="app">
+      <aside class="home" id="home" aria-label="Lists">
+        <header class="bar">
+          <a class="bar-btn" href="/" title="Go to the homepage">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+            <span>kramkarthik.com</span>
+          </a>
+          <button type="button" class="bar-btn round" id="newListBtn" aria-label="New list">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+        </header>
+        <h1 class="large-title">Lists</h1>
+        <ul class="group" id="lists"></ul>
+        <div class="starter" id="starter" hidden>
+          <p>Make a list for the things you need to do, or the things you need to buy.</p>
+          <button type="button" class="btn primary" data-starter="To-do" data-color="blue">Start a to-do list</button>
+          <button type="button" class="btn" data-starter="Shopping" data-color="green">Start a shopping list</button>
+        </div>
+        <footer class="home-foot">
+          <fieldset class="segmented" id="themePicker">
+            <legend class="sr">Theme</legend>
+            <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+            <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+            <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+          </fieldset>
+          <p>Your lists are saved in this browser only.</p>
+        </footer>
+      </aside>
+
+      <main class="detail" id="detail">
+        <header class="bar" id="detailBar">
+          <button type="button" class="bar-btn back" id="backBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+            <span>Lists</span>
+          </button>
+          <span class="bar-title" id="barTitle" aria-hidden="true"></span>
+          <button type="button" class="bar-btn" id="editListBtn">Edit list</button>
+        </header>
+        <div class="column">
+          <h1 class="large-title tinted" id="listTitle" tabindex="-1"></h1>
+          <p class="subtitle" id="listSub"></p>
+          <div class="chips" id="filters" role="group" aria-label="Filter by status"></div>
+          <div id="items"></div>
+        </div>
+      </main>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="composer-inner">
+        <div class="chips" id="dueChips" role="group" aria-label="Due date"></div>
+        <div class="composer-row">
+          <input
+            id="newItem"
+            type="text"
+            maxlength="500"
+            enterkeyhint="done"
+            placeholder="Add an item"
+            aria-label="Add an item"
+          />
+          <button type="submit" class="add-btn" aria-label="Add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"></path></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <div class="toast" id="toast" role="status" hidden>
+      <span id="toastText"></span>
+      <button type="button" id="toastUndo">Undo</button>
+    </div>
+    <div class="sr" id="live" aria-live="polite"></div>
+
+    <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+      <div class="scrim" id="scrim"></div>
+      <div class="panel" id="panel">
+        <header class="sheet-head" id="sheetHead">
+          <span class="grabber" aria-hidden="true"></span>
+          <button type="button" class="bar-btn" id="sheetCancel">Cancel</button>
+          <h2 id="sheetTitle" tabindex="-1"></h2>
+          <button type="button" class="bar-btn strong" id="sheetDone"></button>
+        </header>
+        <div class="sheet-body" id="sheetBody"></div>
+      </div>
+    </dialog>
+    <noscript><p style="padding:1rem">This tool needs JavaScript to run.</p></noscript>
+  </body>
+</html>
+
+<script>
+  // ---------- Types and constants ----------
+
+  type Color = "blue" | "green" | "orange" | "red" | "purple" | "pink" | "teal" | "gray";
+  interface Status {
+    id: string;
+    name: string;
+    color: Color;
+    done: boolean;
+  }
+  interface Item {
+    id: string;
+    text: string;
+    status: string;
+    due: string | null; // YYYY-MM-DD, local
+  }
+  interface List {
+    id: string;
+    name: string;
+    color: Color;
+    statuses: Status[]; // never empty
+    items: Item[];
+    filter: string | null;
+    doneOpen: boolean;
+    draft: string;
+    draftDue: string | null;
+  }
+  interface State {
+    v: 1;
+    lists: List[];
+    last: string | null;
+  }
+
+  const KEY = "kk-todo:v1";
+  const THEME_KEY = "kk-todo:theme";
+  const COLORS: Color[] = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gray"];
+  const DUE_SOON_DAYS = 3;
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const wide = window.matchMedia("(min-width: 820px)");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const tint = (c: Color) => `--tint:var(--c-${c})`;
+
+  // ---------- Small DOM helper ----------
+
+  type Child = Node | string | null | false | undefined;
+  function h<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    props: Record<string, unknown> = {},
+    ...kids: Child[]
+  ): HTMLElementTagNameMap[K] {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v as EventListener);
+      else if (k === "value") (el as unknown as HTMLInputElement).value = String(v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids) if (kid) el.append(kid);
+    return el;
+  }
+  // Only ever called with the constant markup below, never user text.
+  function icon(paths: string, cls = ""): Element {
+    const t = document.createElement("template");
+    t.innerHTML = `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true">${paths}</svg>`;
+    return t.content.firstElementChild!;
+  }
+  const GRIP = '<path d="M5 9h14M5 15h14"/>';
+  const CHECK = '<path d="M7 12.5l3.5 3.5L17 9"/>';
+  const CROSS = '<path d="M7 7l10 10M17 7L7 17"/>';
+  const CHEVRON = '<path d="M9 6l6 6-6 6"/>';
+  const PLUS = '<path d="M12 5v14M5 12h14"/>';
+
+  // ---------- State ----------
+
+  const defaultStatuses = (): Status[] => [
+    { id: uid(), name: "Pending", color: "gray", done: false },
+    { id: uid(), name: "Done", color: "green", done: true },
+  ];
+
+  function makeList(name: string, color: Color, statuses = defaultStatuses()): List {
+    return { id: uid(), name, color, statuses, items: [], filter: null, doneOpen: true, draft: "", draftDue: null };
+  }
+
+  const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
+  const asColor = (v: unknown): Color => (COLORS.includes(v as Color) ? (v as Color) : "blue");
+  const asDate = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const asArray = (v: unknown): any[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+
+  // Stored data can be edited by hand or come from an older version, so check it.
+  function normalize(raw: any): State {
+    const lists = asArray(raw?.lists).map((l): List => {
+      let statuses = asArray(l.statuses).map(
+        (s): Status => ({ id: str(s.id) || uid(), name: str(s.name, "Status"), color: asColor(s.color), done: !!s.done }),
+      );
+      if (!statuses.length) statuses = defaultStatuses();
+      const ids = new Set(statuses.map((s) => s.id));
+      return {
+        id: str(l.id) || uid(),
+        name: str(l.name, "Untitled"),
+        color: asColor(l.color),
+        statuses,
+        items: asArray(l.items).map((i) => ({
+          id: str(i.id) || uid(),
+          text: str(i.text),
+          status: ids.has(i.status) ? i.status : statuses[0].id,
+          due: asDate(i.due),
+        })),
+        filter: ids.has(l.filter) ? l.filter : null,
+        doneOpen: l.doneOpen !== false,
+        draft: str(l.draft),
+        draftDue: asDate(l.draftDue),
+      };
+    });
+    return { v: 1, lists, last: str(raw?.last) || null };
+  }
+
+  function load(): State {
+    let text: string | null = null;
+    try {
+      text = localStorage.getItem(KEY);
+      return normalize(text ? JSON.parse(text) : null);
+    } catch {
+      // Unreadable data: keep a copy instead of silently overwriting it.
+      try {
+        if (text) localStorage.setItem(KEY + ":unreadable", text);
+      } catch {}
+      return normalize(null);
+    }
+  }
+
+  let state = load();
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      showToast("Couldn’t save. Browser storage is full or turned off.");
+    }
+  }
+
+  function mutate(fn: () => void, undoLabel?: string) {
+    const before = undoLabel ? JSON.stringify(state) : "";
+    hideToast();
+    fn();
+    if (undoLabel) {
+      showToast(undoLabel, () => {
+        const drafts = new Map(state.lists.map((l) => [l.id, l] as const));
+        state = normalize(JSON.parse(before));
+        for (const l of state.lists) {
+          const now = drafts.get(l.id);
+          if (now) [l.draft, l.draftDue] = [now.draft, now.draftDue];
+        }
+        save();
+        render();
+      });
+    }
+    save();
+    render();
+  }
+
+  // ---------- Dates ----------
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  function isoIn(days: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  const dayNumber = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / 864e5;
+  };
+  const daysUntil = (iso: string) => dayNumber(iso) - dayNumber(isoIn(0));
+
+  function shortDate(iso: string): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: y === new Date().getFullYear() ? undefined : "numeric",
+    });
+  }
+
+  type Tone = "over" | "today" | "soon" | "later";
+  function dueInfo(iso: string, done: boolean): { label: string; tone: Tone } {
+    const n = daysUntil(iso);
+    if (done || n > DUE_SOON_DAYS) return { label: shortDate(iso), tone: "later" };
+    if (n < 0) return { label: `Overdue · ${n === -1 ? "yesterday" : shortDate(iso)}`, tone: "over" };
+    if (n === 0) return { label: "Due today", tone: "today" };
+    return { label: n === 1 ? "Due tomorrow" : `Due in ${n} days`, tone: "soon" };
+  }
+
+  // ---------- List helpers ----------
+
+  const statusOf = (l: List, i: Item) => l.statuses.find((s) => s.id === i.status) ?? l.statuses[0];
+  const isDone = (l: List, i: Item) => statusOf(l, i).done;
+  const firstOpen = (l: List) => l.statuses.find((s) => !s.done) ?? l.statuses[0];
+  const findList = (id: string | null) => state.lists.find((l) => l.id === id);
+  // With one open and one done status the checkbox says it all; no label needed.
+  const isSimple = (l: List) => l.statuses.length === 2 && l.statuses[0].done !== l.statuses[1].done;
+
+  function summary(l: List): { text: string; tone: Tone } {
+    const open = l.items.filter((i) => !isDone(l, i));
+    const count = (t: Tone) => open.filter((i) => i.due && dueInfo(i.due, false).tone === t).length;
+    const over = count("over");
+    const today = count("today");
+    const soon = count("soon");
+    if (over) return { text: `${over} overdue`, tone: "over" };
+    if (today) return { text: `${today} due today`, tone: "today" };
+    if (soon) return { text: `${soon} due soon`, tone: "soon" };
+    if (!l.items.length) return { text: "Empty", tone: "later" };
+    return { text: open.length ? `${open.length} left` : "All done", tone: "later" };
+  }
+
+  // Tapping the circle finishes an item (or reopens it). If the list has no
+  // mix of open and done statuses, it steps to the next status instead.
+  function advance(l: List, i: Item) {
+    const current = statusOf(l, i);
+    const target = l.statuses.find((s) => s.done !== current.done);
+    i.status = target?.id ?? l.statuses[(l.statuses.indexOf(current) + 1) % l.statuses.length].id;
+    if (statusOf(l, i).done) navigator.vibrate?.(8);
+  }
+
+  // Put the given ids in a new order, using only the slots they already occupy,
+  // so hidden (filtered) entries keep their place.
+  function reorder<T extends { id: string }>(arr: T[], ids: string[]) {
+    const byId = new Map(arr.map((x) => [x.id, x] as const));
+    const wanted = ids.filter((id) => byId.has(id));
+    const slots = new Set(wanted);
+    let n = 0;
+    arr.forEach((x, idx) => {
+      if (slots.has(x.id)) arr[idx] = byId.get(wanted[n++])!;
+    });
+  }
+
+  // ---------- Spring motion ----------
+
+  interface Spring {
+    stop(): void;
+  }
+  // damping is a ratio (1 = no overshoot); response is roughly seconds to target.
+  function spring(o: {
+    from: number;
+    to: number;
+    velocity?: number;
+    damping?: number;
+    response?: number;
+    update: (x: number) => void;
+    done?: () => void;
+  }): Spring {
+    const w = (2 * Math.PI) / (o.response ?? 0.35);
+    const z = o.damping ?? 1;
+    let x = o.from;
+    let v = o.velocity ?? 0;
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      let dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
+      last = now;
+      while (dt > 0) {
+        const step = Math.min(dt, 0.004);
+        v += (-w * w * (x - o.to) - 2 * z * w * v) * step;
+        x += v * step;
+        dt -= step;
+      }
+      if (Math.abs(x - o.to) < 0.5 && Math.abs(v) < 20) {
+        o.update(o.to);
+        o.done?.();
+        return;
+      }
+      o.update(x);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return { stop: () => cancelAnimationFrame(raf) };
+  }
+  const project = (v: number, rate = 0.998) => ((v / 1000) * rate) / (1 - rate);
+  const rubberband = (over: number, size: number, c = 0.55) => (over * size * c) / (size + c * Math.abs(over));
+
+  function velocityTracker() {
+    let pts: { t: number; y: number }[] = [];
+    return {
+      add(y: number) {
+        const t = performance.now();
+        pts.push({ t, y });
+        pts = pts.filter((p) => t - p.t < 100);
+      },
+      get(): number {
+        const t = performance.now();
+        const recent = pts.filter((p) => t - p.t < 100);
+        if (recent.length < 2) return 0;
+        const [a, b] = [recent[0], recent[recent.length - 1]];
+        return b.t > a.t ? ((b.y - a.y) / (b.t - a.t)) * 1000 : 0;
+      },
+    };
+  }
+
+  // ---------- Routing ----------
+
+  let cameFromHome = false;
+  let homeScroll = 0;
+  let shownList: string | null = null;
+  let shownView = "";
+
+  const hashId = () => /^#\/l\/(.+)$/.exec(location.hash)?.[1] ?? null;
+  function currentList(): List | undefined {
+    return findList(hashId()) ?? (wide.matches ? (findList(state.last) ?? state.lists[0]) : undefined);
+  }
+  function openList(id: string) {
+    if (hashId() === id) return;
+    if (wide.matches) {
+      history.replaceState(null, "", `#/l/${id}`);
+      render();
+    } else {
+      cameFromHome = true;
+      location.hash = `#/l/${id}`;
+    }
+  }
+  function goHome() {
+    if (cameFromHome) {
+      cameFromHome = false;
+      history.back();
+    } else {
+      history.replaceState(null, "", location.pathname);
+      render();
+    }
+  }
+
+  // ---------- Rendering ----------
+
+  let dragging = false;
+
+  function rowRects() {
+    const m = new Map<string, number>();
+    document.querySelectorAll<HTMLElement>("[data-id]").forEach((el) => {
+      if (el.offsetParent) m.set(el.dataset.id!, el.getBoundingClientRect().top);
+    });
+    return m;
+  }
+
+  // Move rows from where they were on screen (even mid-animation) to where they are now.
+  function flip(before: Map<string, number>, skip?: string) {
+    if (reduceMotion.matches) return;
+    document.querySelectorAll<HTMLElement>("[data-id]").forEach((el) => {
+      if (!el.offsetParent || el.dataset.id === skip) return;
+      const old = before.get(el.dataset.id!);
+      const opts = { duration: 380, easing: "cubic-bezier(.2,.9,.25,1)" };
+      if (old === undefined) {
+        el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], opts);
+        return;
+      }
+      const d = old - el.getBoundingClientRect().top;
+      if (Math.abs(d) > 0.5) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], opts);
+    });
+  }
+
+  function render(skipFlip?: string) {
+    if (dragging) return; // the end of the drag renders
+    const list = currentList();
+    const view = list ? "list" : "home";
+    const changed = shownView !== view || shownList !== (list?.id ?? null);
+    const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.f;
+    const before = changed ? null : rowRects();
+    if (shownView === "home" && view === "list") homeScroll = window.scrollY;
+
+    if (list && state.last !== list.id) {
+      state.last = list.id;
+      save();
+    }
+    document.body.dataset.view = view;
+    document.body.toggleAttribute("data-empty", !state.lists.length);
+    document.title = `${list ? list.name : "To-do"} · kramkarthik.com`;
+    renderHome(list);
+    if (list) renderDetail(list, changed);
+
+    if (before) flip(before, skipFlip);
+    else if (!wide.matches) {
+      window.scrollTo(0, view === "home" ? homeScroll : 0);
+      if (shownView && !reduceMotion.matches) {
+        const from = view === "list" ? 60 : -60;
+        $(view === "list" ? "detail" : "home").animate(
+          [{ transform: `translateX(${from}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+          { duration: 340, easing: "cubic-bezier(.2,.9,.25,1)" },
+        );
+      }
+    } else if (shownView) window.scrollTo(0, 0);
+
+    if (changed && shownView && !wide.matches && view === "list") $("listTitle").focus({ preventScroll: true });
+    else if (focusKey && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>(`[data-f="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    }
+    shownView = view;
+    shownList = list?.id ?? null;
+  }
+
+  function ring(l: List): Element {
+    const done = l.items.filter((i) => isDone(l, i)).length;
+    const pct = l.items.length ? (done / l.items.length) * 100 : 0;
+    const full = l.items.length > 0 && done === l.items.length;
+    return icon(
+      `<circle class="ring-bg" cx="12" cy="12" r="9"/>` +
+        (pct ? `<circle class="ring-fg" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${pct} 100"/>` : "") +
+        (full ? '<path d="M8.5 12.3l2.4 2.4 4.6-5"/>' : ""),
+      "ring",
+    );
+  }
+
+  function renderHome(current?: List) {
+    $("starter").hidden = state.lists.length > 0;
+    const ul = $("lists");
+    ul.hidden = !state.lists.length;
+    ul.replaceChildren(
+      ...state.lists.map((l) => {
+        const s = summary(l);
+        const active = wide.matches && l === current;
+        return h(
+          "li",
+          { class: `row list-row${active ? " active" : ""}`, "data-id": l.id, style: tint(l.color) },
+          h(
+            "a",
+            {
+              class: "list-link",
+              href: `#/l/${l.id}`,
+              "data-f": `open-${l.id}`,
+              "aria-current": active && "page",
+              onclick: (e: MouseEvent) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                openList(l.id);
+              },
+            },
+            ring(l),
+            h("span", { class: "list-name" }, l.name),
+            h("span", { class: `list-sum ${s.tone}` }, s.text),
+          ),
+          grip(l.id, l.name, state.lists.length, (ids) => reorder(state.lists, ids)),
+        );
+      }),
+    );
+  }
+
+  function itemRow(l: List, i: Item, siblings: number): HTMLElement {
+    const status = statusOf(l, i);
+    const due = i.due ? dueInfo(i.due, status.done) : null;
+    const mixed = l.statuses.some((s) => s.done !== status.done);
+    const simple = isSimple(l);
+    const next = l.statuses[(l.statuses.indexOf(status) + 1) % l.statuses.length];
+    return h(
+      "li",
+      { class: `row item${status.done ? " is-done" : ""}`, "data-id": i.id },
+      h(
+        "button",
+        {
+          type: "button",
+          class: "check",
+          style: tint(status.done || !simple ? status.color : l.color),
+          role: mixed ? "checkbox" : null,
+          "aria-checked": mixed ? String(status.done) : null,
+          "aria-label": mixed ? i.text : `${i.text}: move to ${next.name}`,
+          "data-f": `check-${i.id}`,
+          onclick: () => mutate(() => advance(l, i)),
+        },
+        h("span", { class: "check-dot" }, status.done && icon(CHECK)),
+      ),
+      h(
+        "div",
+        { class: "item-main" },
+        h(
+          "button",
+          { type: "button", class: "item-text", title: "Edit", "data-f": `edit-${i.id}`, onclick: () => itemSheet(l.id, i.id) },
+          i.text,
+        ),
+        (due || !simple) &&
+          h(
+            "div",
+            { class: "item-meta" },
+            !simple &&
+              h(
+                "label",
+                { class: "status-pill", style: tint(status.color) },
+                h("span", {}, status.name),
+                statusSelect(l, i),
+              ),
+            due && h("span", { class: `due ${due.tone}` }, due.label),
+          ),
+      ),
+      grip(i.id, i.text, siblings, (ids) => reorder(l.items, ids)),
+    );
+  }
+
+  // A transparent native select over the pill: phones show their own picker.
+  function statusSelect(l: List, i: Item) {
+    const sel = h(
+      "select",
+      {
+        "aria-label": `Status of ${i.text}`,
+        "data-f": `status-${i.id}`,
+        onchange: () => mutate(() => void (i.status = sel.value)),
+      },
+      ...l.statuses.map((s) => h("option", { value: s.id }, s.name)),
+    );
+    sel.value = i.status;
+    return sel;
+  }
+
+  function renderDetail(l: List, listChanged: boolean) {
+    document.body.style.setProperty("--tint", `var(--c-${l.color})`);
+    $("listTitle").textContent = l.name;
+    $("barTitle").textContent = l.name;
+    const open = l.items.filter((i) => !isDone(l, i));
+    const done = l.items.filter((i) => isDone(l, i));
+    $("listSub").textContent = l.items.length ? `${open.length} left · ${done.length} done` : "";
+
+    const filters = $("filters");
+    filters.hidden = !l.items.length;
+    const chip = (id: string | null, label: string, n: number) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: "chip",
+          "aria-pressed": String(l.filter === id),
+          "data-f": `filter-${id}`,
+          onclick: () => mutate(() => void (l.filter = id)),
+        },
+        label,
+        h("span", { class: "chip-n" }, String(n)),
+      );
+    const scroll = filters.scrollLeft;
+    filters.replaceChildren(
+      chip(null, "All", l.items.length),
+      ...l.statuses.map((s) => chip(s.id, s.name, l.items.filter((i) => statusOf(l, i) === s).length)),
+    );
+    filters.scrollLeft = listChanged ? 0 : scroll;
+
+    const group = (items: Item[]) => h("ul", { class: "group" }, ...items.map((i) => itemRow(l, i, items.length)));
+    const box = $("items");
+    if (!l.items.length) {
+      box.replaceChildren(
+        h("p", { class: "empty" }, "Nothing here yet. Add your first item below, or paste several lines to add them all at once."),
+      );
+    } else if (l.filter) {
+      const shown = l.items.filter((i) => statusOf(l, i).id === l.filter);
+      const name = l.statuses.find((s) => s.id === l.filter)?.name;
+      box.replaceChildren(shown.length ? group(shown) : h("p", { class: "empty" }, `No items in “${name}”.`));
+    } else {
+      const kids: Node[] = [];
+      if (open.length) kids.push(group(open));
+      else kids.push(h("p", { class: "empty" }, "All done."));
+      if (done.length) {
+        const doneStatuses = l.statuses.filter((s) => s.done);
+        kids.push(
+          h(
+            "div",
+            { class: "section-head" },
+            h(
+              "button",
+              {
+                type: "button",
+                class: "section-toggle",
+                "aria-expanded": String(l.doneOpen),
+                "data-f": "done-toggle",
+                onclick: () => mutate(() => void (l.doneOpen = !l.doneOpen)),
+              },
+              icon(CHEVRON),
+              `${doneStatuses.length === 1 ? doneStatuses[0].name : "Finished"} (${done.length})`,
+            ),
+            l.statuses.some((s) => !s.done) &&
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "text-btn",
+                  onclick: () =>
+                    mutate(() => done.forEach((i) => (i.status = firstOpen(l).id)), `${count(done.length)} reopened`),
+                },
+                "Uncheck all",
+              ),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "text-btn",
+                onclick: () =>
+                  mutate(() => void (l.items = l.items.filter((i) => !done.includes(i))), `${count(done.length)} removed`),
+              },
+              "Clear",
+            ),
+          ),
+        );
+        if (l.doneOpen) kids.push(group(done));
+      }
+      box.replaceChildren(...kids);
+    }
+    if (listChanged || newItem.value !== l.draft) newItem.value = l.draft;
+    renderComposer(l);
+  }
+  const count = (n: number) => `${n} item${n === 1 ? "" : "s"}`;
+
+  // ---------- Reordering ----------
+
+  function grip(id: string, name: string, siblings: number, apply: (ids: string[]) => void) {
+    if (siblings < 2) return h("span", { class: "grip-space" });
+    const btn = h(
+      "button",
+      { type: "button", class: "grip", "aria-label": `Reorder ${name}. Use the up and down arrow keys.`, "data-f": `grip-${id}` },
+      icon(GRIP),
+    );
+    btn.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const row = btn.closest<HTMLElement>(".row")!;
+      const ids = Array.from(row.parentElement!.children, (r) => (r as HTMLElement).dataset.id!);
+      const from = ids.indexOf(id);
+      const to = from + step;
+      if (to < 0 || to >= ids.length) return;
+      ids.splice(to, 0, ...ids.splice(from, 1));
+      mutate(() => apply(ids));
+      $("live").textContent = `${name}, position ${to + 1} of ${ids.length}`;
+    });
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button === 0 && !dragging) startDrag(e, btn, id, apply);
+    });
+    return btn;
+  }
+
+  function startDrag(e: PointerEvent, btn: HTMLElement, id: string, apply: (ids: string[]) => void) {
+    const row = btn.closest<HTMLElement>(".row")!;
+    const group = row.parentElement!;
+    const rows = Array.from(group.children) as HTMLElement[];
+    // Take over any animation still running on these rows before measuring.
+    rows.forEach((r) => r.getAnimations().forEach((a) => a.cancel()));
+    const rects = rows.map((r) => {
+      const b = r.getBoundingClientRect();
+      return { top: b.top, h: b.height };
+    });
+    const from = rows.indexOf(row);
+    const me = rects[from];
+    const lastRect = rects[rects.length - 1];
+    const min = rects[0].top - me.top;
+    const max = lastRect.top + lastRect.h - (me.top + me.h);
+    const inSidebar = wide.matches && !!row.closest("#home");
+    const scroller = inSidebar ? $("home") : document.scrollingElement!;
+    const startScroll = scroller.scrollTop;
+    const startY = e.clientY;
+    const track = velocityTracker();
+    let y = e.clientY;
+    let to = from;
+    let raf = 0;
+
+    dragging = true;
+    btn.setPointerCapture(e.pointerId);
+    group.classList.add("sorting");
+    row.classList.add("lifted");
+
+    const place = () => {
+      let dy = y - startY + (scroller.scrollTop - startScroll);
+      if (dy < min) dy = min + rubberband(dy - min, me.h);
+      if (dy > max) dy = max + rubberband(dy - max, me.h);
+      row.style.transform = `translateY(${dy}px) scale(1.02)`;
+      const top = me.top + dy;
+      to = from;
+      rows.forEach((r, j) => {
+        if (j === from) return;
+        const mid = rects[j].top + rects[j].h / 2;
+        let shift = 0;
+        if (j < from && top < mid) {
+          shift = me.h;
+          to = Math.min(to, j);
+        } else if (j > from && top + me.h > mid) {
+          shift = -me.h;
+          to = Math.max(to, j);
+        }
+        r.style.transform = shift ? `translateY(${shift}px)` : "";
+      });
+    };
+    const loop = () => {
+      const topEdge = 90 - y;
+      const bottomEdge = y - (window.innerHeight - 120);
+      const speed = topEdge > 0 ? -Math.min(14, topEdge / 5) : bottomEdge > 0 ? Math.min(14, bottomEdge / 5) : 0;
+      if (speed) {
+        scroller.scrollTop += speed;
+        place();
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      y = ev.clientY;
+      track.add(y);
+      place();
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      cancelAnimationFrame(raf);
+      btn.removeEventListener("pointermove", move);
+      btn.removeEventListener("pointerup", end);
+      btn.removeEventListener("pointercancel", end);
+      const startTop = row.getBoundingClientRect().top;
+      const velocity = track.get();
+      dragging = false;
+      group.classList.remove("sorting");
+      const commit = ev.type === "pointerup" && to !== from;
+      const ids = rows.map((r) => r.dataset.id!);
+      if (commit) {
+        ids.splice(to, 0, ...ids.splice(from, 1));
+        hideToast();
+        apply(ids);
+        save();
+      }
+      render(id);
+      settle(id, startTop, velocity);
+    };
+    btn.addEventListener("pointermove", move);
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointercancel", end);
+    raf = requestAnimationFrame(loop);
+    place();
+  }
+
+  // Carry the finger's speed into the spring that drops the row in its slot.
+  function settle(id: string, fromTop: number, velocity: number) {
+    const el = document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (!el || reduceMotion.matches) return;
+    const delta = fromTop - el.getBoundingClientRect().top;
+    if (Math.abs(delta) < 0.5) return;
+    el.style.zIndex = "2";
+    el.style.transform = `translateY(${delta}px)`;
+    const s = spring({
+      from: delta,
+      to: 0,
+      velocity: Math.max(-2500, Math.min(2500, velocity)),
+      damping: Math.abs(velocity) > 200 ? 0.8 : 1,
+      update: (x) => {
+        if (el.classList.contains("lifted")) s.stop(); // grabbed again
+        else el.style.transform = x ? `translateY(${x}px)` : "";
+      },
+      done: () => void (el.style.zIndex = ""),
+    });
+  }
+
+  // ---------- Composer ----------
+
+  const composer = $<HTMLFormElement>("composer");
+  const newItem = $<HTMLInputElement>("newItem");
+
+  // A date input stretched over a chip. Phones open it on tap; desktop
+  // browsers need showPicker() because the input's own icon isn't visible.
+  function datePick(value: string | null, label: string, pressed: boolean, onPick: (v: string | null) => void) {
+    const input = h("input", {
+      type: "date",
+      value: value ?? "",
+      "aria-label": "Pick a due date",
+      onclick: () => {
+        try {
+          input.showPicker();
+        } catch {}
+      },
+      onchange: () => onPick(asDate(input.value)),
+    });
+    return h("label", { class: `chip pick${pressed ? " on" : ""}` }, h("span", {}, label), input);
+  }
+
+  function dueChips(value: string | null, set: (v: string | null) => void): HTMLElement[] {
+    const quick: [string, string][] = [
+      ["Today", isoIn(0)],
+      ["Tomorrow", isoIn(1)],
+      ["In a week", isoIn(7)],
+    ];
+    const isQuick = quick.some(([, iso]) => iso === value);
+    return [
+      ...quick.map(([label, iso]) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "chip",
+            "aria-pressed": String(value === iso),
+            onclick: () => set(value === iso ? null : iso),
+          },
+          label,
+        ),
+      ),
+      datePick(value, value && !isQuick ? shortDate(value) : "Pick date", !!value && !isQuick, set),
+      ...(value ? [h("button", { type: "button", class: "chip", onclick: () => set(null) }, "No date")] : []),
+    ];
+  }
+
+  function renderComposer(l: List) {
+    $("dueChips").replaceChildren(
+      ...dueChips(l.draftDue, (v) => {
+        l.draftDue = v;
+        save();
+        renderComposer(l);
+        newItem.focus();
+      }),
+    );
+    composer.classList.toggle("expanded", !!l.draft || !!l.draftDue);
+    composer.classList.toggle("ready", !!l.draft.trim());
+  }
+
+  function addItems(l: List, texts: string[]) {
+    const filtered = l.statuses.find((s) => s.id === l.filter);
+    if (filtered?.done) l.filter = null; // otherwise the new item would be hidden
+    const status = filtered && !filtered.done ? filtered : firstOpen(l);
+    for (const text of texts) l.items.push({ id: uid(), text: text.slice(0, 500), status: status.id, due: l.draftDue });
+    l.draft = "";
+    l.draftDue = null;
+  }
+  function revealLast(l: List) {
+    const id = l.items[l.items.length - 1]?.id;
+    const el = id && document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (el) el.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+  }
+
+  composer.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const l = currentList();
+    const text = newItem.value.trim();
+    newItem.focus();
+    if (!l || !text) return;
+    mutate(() => addItems(l, [text]));
+    revealLast(l);
+  });
+  newItem.addEventListener("input", () => {
+    const l = currentList();
+    if (!l) return;
+    l.draft = newItem.value;
+    save();
+    composer.classList.toggle("expanded", !!l.draft || !!l.draftDue);
+    composer.classList.toggle("ready", !!l.draft.trim());
+  });
+  newItem.addEventListener("paste", (e) => {
+    const l = currentList();
+    const lines = (e.clipboardData?.getData("text/plain") ?? "")
+      .split(/\r?\n/)
+      .map((s) => s.replace(/^\s*(?:[-*•–]\s+)?(?:\[[ xX]?\]\s*)?/, "").trim())
+      .filter(Boolean);
+    if (!l || lines.length < 2) return;
+    e.preventDefault();
+    mutate(() => {
+      const draft = l.draft;
+      addItems(l, lines);
+      l.draft = draft;
+    }, `${count(lines.length)} added`);
+    revealLast(l);
+  });
+  // Keep the phone keyboard open when tapping the add button or a date chip.
+  composer.addEventListener("mousedown", (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("button") && document.activeElement === newItem) e.preventDefault();
+  });
+
+  // iOS lays the keyboard over fixed elements; lift them by its height.
+  const vv = window.visualViewport;
+  function trackKeyboard() {
+    if (!vv) return;
+    const kb = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.body.style.setProperty("--kb", `${kb}px`);
+    document.body.classList.toggle("kb-open", kb > 80);
+  }
+  vv?.addEventListener("resize", trackKeyboard);
+  vv?.addEventListener("scroll", trackKeyboard);
+
+  // ---------- Toast ----------
+
+  let toastTimer = 0;
+  let undoFn: (() => void) | null = null;
+  function showToast(text: string, undo?: () => void) {
+    $("toastText").textContent = text;
+    $("toastUndo").hidden = !undo;
+    undoFn = undo ?? null;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(hideToast, 6000);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $("toast").hidden = true;
+    undoFn = null;
+  }
+  $("toastUndo").addEventListener("click", () => {
+    const fn = undoFn;
+    hideToast();
+    fn?.();
+  });
+
+  // ---------- Sheet ----------
+
+  const sheet = $<HTMLDialogElement>("sheet");
+  const panel = $("panel");
+  const sheetHead = $("sheetHead");
+  let sheetY = 0; // 0 = open, sheetH() = closed
+  let sheetSpring: Spring | null = null;
+  let onDismiss: (() => void) | null = null;
+  let onDone: (() => void) | null = null;
+  const sheetH = () => panel.offsetHeight || 1;
+
+  function paintSheet(y: number) {
+    sheetY = y;
+    const p = Math.max(0, Math.min(1, y / sheetH()));
+    $("scrim").style.opacity = String(1 - p);
+    if (wide.matches || reduceMotion.matches) {
+      panel.style.opacity = String(1 - p);
+      panel.style.transform = reduceMotion.matches ? "" : `scale(${1 - 0.05 * p})`;
+    } else {
+      panel.style.opacity = "1";
+      panel.style.transform = `translateY(${y}px)`;
+    }
+  }
+
+  function openSheet(o: {
+    title: string;
+    done: string;
+    body: Node[];
+    cancel?: boolean; // show Cancel: leaving the sheet any other way than Done discards
+    onDone: () => void;
+    focus?: HTMLElement;
+  }) {
+    sheetSpring?.stop();
+    $("sheetTitle").textContent = o.title;
+    $("sheetDone").textContent = o.done;
+    $("sheetCancel").style.visibility = o.cancel ? "" : "hidden";
+    $("sheetBody").replaceChildren(...o.body);
+    $("sheetBody").scrollTop = 0;
+    onDone = o.onDone;
+    onDismiss = o.cancel ? null : o.onDone;
+    if (!sheet.open) {
+      sheet.showModal();
+      paintSheet(sheetH());
+    }
+    (o.focus ?? $("sheetTitle")).focus({ preventScroll: true });
+    sheetSpring = spring({ from: sheetY, to: 0, response: 0.35, update: paintSheet });
+  }
+  function closeSheet(commit: boolean, velocity = 0) {
+    const fn = commit ? onDone : onDismiss;
+    onDone = onDismiss = null;
+    sheetSpring?.stop();
+    sheetSpring = spring({
+      from: sheetY,
+      to: sheetH(),
+      velocity,
+      response: 0.3,
+      update: paintSheet,
+      done: () => sheet.close(),
+    });
+    fn?.();
+  }
+  $("sheetDone").addEventListener("click", () => closeSheet(true));
+  $("sheetCancel").addEventListener("click", () => closeSheet(false));
+  $("scrim").addEventListener("click", () => closeSheet(false));
+  sheet.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeSheet(false);
+  });
+
+  sheetHead.addEventListener("pointerdown", (e) => {
+    if (wide.matches || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    if (!onDone) return; // already closing
+    sheetSpring?.stop();
+    sheetHead.setPointerCapture(e.pointerId);
+    const grab = e.clientY - sheetY;
+    const track = velocityTracker();
+    const move = (ev: PointerEvent) => {
+      track.add(ev.clientY);
+      const y = ev.clientY - grab;
+      paintSheet(y < 0 ? rubberband(y, sheetH(), 0.2) : y);
+    };
+    const end = () => {
+      sheetHead.removeEventListener("pointermove", move);
+      sheetHead.removeEventListener("pointerup", end);
+      sheetHead.removeEventListener("pointercancel", end);
+      const v = track.get();
+      if (sheetY + project(v) > sheetH() / 2) closeSheet(false, v);
+      else sheetSpring = spring({ from: sheetY, to: 0, velocity: v, damping: 0.8, response: 0.3, update: paintSheet });
+    };
+    sheetHead.addEventListener("pointermove", move);
+    sheetHead.addEventListener("pointerup", end);
+    sheetHead.addEventListener("pointercancel", end);
+  });
+
+  const field = (label: string, ...kids: Child[]) =>
+    h("section", { class: "field" }, h("h3", {}, label), ...kids);
+
+  // ---------- Item sheet ----------
+
+  function itemSheet(listId: string, itemId: string) {
+    const l0 = findList(listId);
+    const i0 = l0?.items.find((i) => i.id === itemId);
+    if (!l0 || !i0) return;
+    const draft = { ...i0 };
+
+    const text = h("textarea", { rows: 1, maxlength: 500, "aria-label": "Item", value: i0.text, class: "input" });
+    const fit = () => {
+      text.style.height = "auto";
+      text.style.height = `${text.scrollHeight + 2}px`;
+    };
+    text.addEventListener("input", fit);
+    text.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        closeSheet(true);
+      }
+    });
+
+    const statuses = h("div", { class: "chips wrap", role: "group", "aria-label": "Status" });
+    const paintStatuses = () =>
+      statuses.replaceChildren(
+        ...l0.statuses.map((s) =>
+          h(
+            "button",
+            {
+              type: "button",
+              class: "chip",
+              style: tint(s.color),
+              "aria-pressed": String(draft.status === s.id),
+              onclick: () => {
+                draft.status = s.id;
+                paintStatuses();
+              },
+            },
+            h("span", { class: "dot" }),
+            s.name,
+          ),
+        ),
+      );
+    const dates = h("div", { class: "chips wrap", role: "group", "aria-label": "Due date" });
+    const paintDates = () =>
+      dates.replaceChildren(
+        ...dueChips(draft.due, (v) => {
+          draft.due = v;
+          paintDates();
+        }),
+      );
+    paintStatuses();
+    paintDates();
+
+    openSheet({
+      title: "Edit item",
+      done: "Done",
+      body: [
+        text,
+        field("Status", statuses),
+        field("Due date", dates),
+        h(
+          "button",
+          {
+            type: "button",
+            class: "btn danger",
+            onclick: () => {
+              onDone = onDismiss = null;
+              closeSheet(false);
+              const l = findList(listId);
+              if (l) mutate(() => void (l.items = l.items.filter((i) => i.id !== itemId)), "Item deleted");
+            },
+          },
+          "Delete item",
+        ),
+      ],
+      onDone: () => {
+        const l = findList(listId);
+        const i = l?.items.find((x) => x.id === itemId);
+        const next = text.value.replace(/\s*\n\s*/g, " ").trim() || i0.text;
+        if (!l || !i || (next === i0.text && draft.status === i0.status && draft.due === i0.due)) return;
+        mutate(() => {
+          i.text = next;
+          i.due = draft.due;
+          if (l.statuses.some((s) => s.id === draft.status)) i.status = draft.status;
+        });
+      },
+    });
+    fit();
+  }
+
+  // ---------- List sheet (create and edit) ----------
+
+  function listSheet(listId?: string) {
+    const existing = findList(listId ?? null);
+    const used = new Set(state.lists.map((l) => l.color));
+    let color = existing?.color ?? COLORS.find((c) => !used.has(c)) ?? "blue";
+    const original = existing ? existing.statuses : defaultStatuses();
+    const statuses = original.map((s) => ({ ...s }));
+
+    const name = h("input", {
+      type: "text",
+      class: "input",
+      maxlength: 80,
+      placeholder: "List name",
+      "aria-label": "List name",
+      enterkeyhint: "done",
+      value: existing?.name ?? "",
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === "Enter" && !e.isComposing) $("sheetDone").click();
+      },
+    });
+
+    const swatches = h("div", { class: "swatches", role: "group", "aria-label": "Color" });
+    const paintSwatches = () =>
+      swatches.replaceChildren(
+        ...COLORS.map((c) =>
+          h(
+            "button",
+            {
+              type: "button",
+              class: "swatch",
+              style: tint(c),
+              "aria-label": c,
+              "aria-pressed": String(c === color),
+              onclick: () => {
+                color = c;
+                paintSwatches();
+                (swatches.children[COLORS.indexOf(c)] as HTMLElement).focus();
+              },
+            },
+            c === color && icon(CHECK),
+          ),
+        ),
+      );
+
+    const rows = h("ul", { class: "group status-list" });
+    const note = h("p", { class: "note" });
+    // Items whose status is removed go to the closest remaining one.
+    const fallback = (old: Status) => statuses.find((s) => s.done === old.done) ?? statuses[0];
+    const paintNote = () => {
+      const moved = (existing?.statuses ?? [])
+        .filter((o) => !statuses.some((s) => s.id === o.id))
+        .map((o) => ({ n: existing!.items.filter((i) => i.status === o.id).length, to: fallback(o) }))
+        .filter((m) => m.n);
+      note.textContent = moved.length
+        ? moved.map((m) => `${count(m.n)} will move to “${m.to.name || "Untitled"}”.`).join(" ")
+        : "Items in a “Done” status are checked off. New items start in the first “Open” status.";
+    };
+    const paintRows = (focus?: string) => {
+      rows.replaceChildren(
+        ...statuses.map((s) => {
+          const input = h("input", {
+            type: "text",
+            maxlength: 40,
+            value: s.name,
+            placeholder: "Status name",
+            "aria-label": "Status name",
+            "data-status": s.id,
+            oninput: () => {
+              s.name = input.value;
+              paintNote();
+            },
+          });
+          return h(
+            "li",
+            { class: "status-row", style: tint(s.color) },
+            h(
+              "button",
+              {
+                type: "button",
+                class: "status-color",
+                "aria-label": `Color of ${s.name || "status"}: ${s.color}. Tap to change.`,
+                onclick: (e: Event) => {
+                  s.color = COLORS[(COLORS.indexOf(s.color) + 1) % COLORS.length];
+                  const btn = e.currentTarget as HTMLElement;
+                  btn.closest<HTMLElement>("li")!.style.cssText = tint(s.color);
+                  btn.setAttribute("aria-label", `Color of ${s.name || "status"}: ${s.color}. Tap to change.`);
+                },
+              },
+              h("span", { class: "dot" }),
+            ),
+            input,
+            h(
+              "button",
+              {
+                type: "button",
+                class: "kind",
+                "aria-label": `${s.name || "Status"} counts as ${s.done ? "done" : "open"}. Tap to switch.`,
+                onclick: () => {
+                  s.done = !s.done;
+                  paintRows();
+                  rows.querySelectorAll<HTMLElement>(".kind")[statuses.indexOf(s)].focus();
+                },
+              },
+              s.done ? "Done" : "Open",
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "remove",
+                "aria-label": `Remove ${s.name || "status"}`,
+                disabled: statuses.length === 1,
+                onclick: () => {
+                  statuses.splice(statuses.indexOf(s), 1);
+                  paintRows();
+                  addStatus.focus();
+                },
+              },
+              icon(CROSS),
+            ),
+          );
+        }),
+      );
+      paintNote();
+      if (focus) rows.querySelector<HTMLInputElement>(`[data-status="${focus}"]`)?.focus();
+    };
+    const addStatus = h(
+      "button",
+      {
+        type: "button",
+        class: "btn quiet",
+        onclick: () => {
+          const usedColors = new Set(statuses.map((s) => s.color));
+          const s: Status = {
+            id: uid(),
+            name: "",
+            color: COLORS.find((c) => !usedColors.has(c)) ?? "blue",
+            done: false,
+          };
+          // Keep open statuses ahead of done ones.
+          const at = statuses.findIndex((x) => x.done);
+          statuses.splice(at < 0 ? statuses.length : at, 0, s);
+          paintRows(s.id);
+        },
+      },
+      icon(PLUS),
+      "Add status",
+    );
+    paintSwatches();
+    paintRows();
+
+    openSheet({
+      title: existing ? "Edit list" : "New list",
+      done: existing ? "Done" : "Create",
+      cancel: !existing,
+      focus: existing ? undefined : name,
+      body: [
+        name,
+        field("Color", swatches),
+        field("Statuses", rows, addStatus, note),
+        ...(existing
+          ? [
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "btn danger",
+                  onclick: () => {
+                    onDone = onDismiss = null;
+                    closeSheet(false);
+                    mutate(() => {
+                      state.lists = state.lists.filter((l) => l.id !== listId);
+                      history.replaceState(null, "", location.pathname);
+                      cameFromHome = false;
+                    }, `“${existing.name}” deleted`);
+                  },
+                },
+                "Delete list",
+              ),
+            ]
+          : []),
+      ],
+      onDone: () => {
+        // A status left blank keeps its old name, or gets a placeholder one.
+        const clean = statuses.map((s) => ({
+          ...s,
+          name: s.name.trim() || original.find((o) => o.id === s.id)?.name || "Untitled",
+        }));
+        if (!existing) {
+          const l = makeList(name.value.trim() || "New list", color, clean);
+          mutate(() => void state.lists.push(l));
+          openList(l.id);
+          return;
+        }
+        const l = findList(listId!);
+        if (!l) return;
+        const nextName = name.value.trim() || l.name;
+        if (nextName === l.name && color === l.color && JSON.stringify(clean) === JSON.stringify(l.statuses)) return;
+        const removed = l.statuses.filter((o) => !clean.some((s) => s.id === o.id));
+        mutate(
+          () => {
+            const target = new Map(removed.map((o) => [o.id, fallback(o).id] as const));
+            for (const i of l.items) i.status = target.get(i.status) ?? i.status;
+            if (l.filter && target.has(l.filter)) l.filter = null;
+            l.name = nextName;
+            l.color = color;
+            l.statuses = clean;
+          },
+          removed.length ? "Status removed" : undefined,
+        );
+      },
+    });
+  }
+
+  // ---------- Wiring ----------
+
+  $("newListBtn").addEventListener("click", () => listSheet());
+  $("editListBtn").addEventListener("click", () => {
+    const l = currentList();
+    if (l) listSheet(l.id);
+  });
+  $("backBtn").addEventListener("click", goHome);
+  document.querySelectorAll<HTMLElement>("[data-starter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const l = makeList(b.dataset.starter!, asColor(b.dataset.color));
+      mutate(() => void state.lists.push(l));
+      openList(l.id);
+    }),
+  );
+
+  const themePicker = $("themePicker");
+  const paintTheme = () => {
+    let pref = "system";
+    try {
+      pref = localStorage.getItem(THEME_KEY) ?? "system";
+    } catch {}
+    const input = themePicker.querySelector<HTMLInputElement>(`input[value="${pref === "light" || pref === "dark" ? pref : "system"}"]`);
+    if (input) input.checked = true;
+  };
+  themePicker.addEventListener("change", (e) => {
+    const value = (e.target as HTMLInputElement).value;
+    try {
+      if (value === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, value);
+    } catch {}
+    window.dispatchEvent(new Event("todo:theme"));
+  });
+  paintTheme();
+
+  // Collapse the large title into the bar as it scrolls away.
+  new IntersectionObserver(([e]) => $("detailBar").classList.toggle("scrolled", !e.isIntersecting), {
+    rootMargin: "-56px 0px 0px 0px",
+  }).observe($("listTitle"));
+
+  window.addEventListener("hashchange", () => {
+    if (!hashId()) cameFromHome = false;
+    render();
+  });
+  wide.addEventListener("change", () => render());
+
+  // Another tab changed something: show it here too.
+  const reload = () => {
+    state = load();
+    render();
+  };
+  window.addEventListener("storage", (e) => {
+    if (e.key === THEME_KEY || e.key === null) paintTheme();
+    if (e.key === KEY || e.key === null) reload();
+  });
+  window.addEventListener("pageshow", (e) => e.persisted && reload());
+
+  // "Due tomorrow" has to become "Due today" if the page stays open overnight.
+  let today = isoIn(0);
+  const checkDay = () => {
+    if (today === isoIn(0)) return;
+    today = isoIn(0);
+    render();
+  };
+  setInterval(checkDay, 60_000);
+  document.addEventListener("visibilitychange", checkDay);
+
+  render();
+</script>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --bg: #f1f1f4;
+    --surface: #ffffff;
+    --press: #e9e9ee;
+    --fill: #e3e3e9;
+    --text: #17171b;
+    --muted: #5e5f68;
+    --line: #dedee4;
+    --glass: rgb(241 241 244 / 0.72);
+    --edge: rgb(255 255 255 / 0.7);
+    --scrim: rgb(20 20 28 / 0.36);
+    --on-tint: #ffffff;
+    --shadow: 0 10px 30px rgb(20 20 40 / 0.16), 0 1px 4px rgb(20 20 40 / 0.1);
+    --c-blue: #0a62d0;
+    --c-green: #1b763c;
+    --c-orange: #a84c05;
+    --c-red: #c62828;
+    --c-purple: #7439c9;
+    --c-pink: #b9246a;
+    --c-teal: #08717b;
+    --c-gray: #5e616a;
+    --tint: var(--c-blue);
+    --pad: max(16px, env(safe-area-inset-left));
+    --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e0e11;
+    --surface: #1b1b20;
+    --press: #27272e;
+    --fill: #2a2a31;
+    --text: #f3f3f6;
+    --muted: #a2a3ad;
+    --line: #2d2d35;
+    --glass: rgb(14 14 17 / 0.7);
+    --edge: rgb(255 255 255 / 0.09);
+    --scrim: rgb(0 0 0 / 0.58);
+    --on-tint: #0b0b0e;
+    --shadow: 0 12px 34px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
+    --c-blue: #62adff;
+    --c-green: #54cf7d;
+    --c-orange: #ffa552;
+    --c-red: #ff8178;
+    --c-purple: #bd9bff;
+    --c-pink: #ff8cba;
+    --c-teal: #58cbd6;
+    --c-gray: #a8abb4;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  html {
+    font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-optical-sizing: auto;
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+    color: var(--text);
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  :focus-visible {
+    outline: 2px solid var(--tint);
+    outline-offset: 2px;
+  }
+  h1:focus-visible,
+  h2:focus-visible {
+    outline: none;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Layout ---------- */
+
+  .home {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: 0 var(--pad) calc(20px + env(safe-area-inset-bottom));
+  }
+  .detail {
+    padding: 0 var(--pad) calc(150px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  }
+  .column {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  body[data-view="home"] :is(.detail, .composer),
+  body[data-view="list"] .home {
+    display: none;
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 52px;
+    margin: 0 calc(var(--pad) * -1);
+    padding: env(safe-area-inset-top) var(--pad) 0;
+  }
+  /* The material fades out at its lower edge instead of ending in a line. */
+  .bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -14px;
+    z-index: -1;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-mask-image: linear-gradient(#000 72%, transparent);
+    mask-image: linear-gradient(#000 72%, transparent);
+    pointer-events: none;
+  }
+  .bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    color: var(--tint);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 100ms ease-out, opacity 100ms ease-out;
+  }
+  .bar-btn > svg:first-child:not(:only-child) {
+    margin-left: -7px;
+  }
+  .bar-btn.round {
+    justify-content: center;
+    width: 44px;
+    margin-right: -10px;
+  }
+  .bar-btn.strong {
+    font-weight: 650;
+  }
+  .bar-btn:active {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  .home .bar-btn {
+    --tint: var(--c-blue);
+  }
+  .bar-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 180ms, transform 260ms var(--ease);
+  }
+  .scrolled .bar-title {
+    opacity: 1;
+    transform: none;
+  }
+
+  .large-title {
+    margin: 8px 0 0;
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+    font-weight: 750;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .home .large-title {
+    margin-bottom: 16px;
+  }
+  .tinted {
+    color: var(--tint);
+  }
+  .subtitle {
+    min-height: 1.45em;
+    margin: 6px 0 0;
+    color: var(--muted);
+  }
+
+  /* ---------- Rows ---------- */
+
+  .group {
+    position: relative;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .row {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-height: 52px;
+    background: var(--surface);
+  }
+  .row:first-child {
+    border-radius: 14px 14px 0 0;
+  }
+  .row:last-child {
+    border-radius: 0 0 14px 14px;
+  }
+  .row:only-child {
+    border-radius: 14px;
+  }
+  .row + .row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50px;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+  }
+  .sorting {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sorting .row {
+    transition: transform 260ms var(--ease);
+  }
+  .sorting .row::before {
+    opacity: 0;
+  }
+  .sorting .lifted {
+    z-index: 3;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 160ms;
+  }
+  .grip,
+  .grip-space {
+    flex: none;
+    width: 46px;
+  }
+  .grip-space {
+    width: 16px;
+  }
+  .grip {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    opacity: 0.65;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .grip svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.8;
+  }
+  .grip:hover,
+  .grip:focus-visible,
+  .lifted .grip {
+    opacity: 1;
+  }
+  .lifted .grip {
+    cursor: grabbing;
+  }
+
+  .list-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 0 12px 14px;
+    color: inherit;
+    text-decoration: none;
+    -webkit-touch-callout: none;
+    border-radius: inherit;
+  }
+  .list-link:active {
+    opacity: 0.6;
+  }
+  .list-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 550;
+  }
+  .list-sum {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .ring {
+    width: 26px;
+    height: 26px;
+    margin-left: -2px;
+    color: var(--tint);
+    stroke-width: 3;
+  }
+  .ring path {
+    stroke-width: 2.2;
+  }
+  .ring-bg {
+    opacity: 0.24;
+  }
+  .ring-fg {
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+  .ring-fg[stroke-dasharray] {
+    stroke-linecap: butt;
+  }
+
+  .check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 50px;
+    min-height: 52px;
+    align-self: flex-start;
+  }
+  .check-dot {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 2px solid var(--tint);
+    border-radius: 50%;
+    color: var(--on-tint);
+    transition: transform 100ms ease-out;
+  }
+  .check:active .check-dot {
+    transform: scale(0.86);
+    background: color-mix(in srgb, var(--tint) 25%, transparent);
+  }
+  .is-done .check-dot {
+    background: var(--tint);
+  }
+  .check-dot svg {
+    stroke-width: 2.6;
+  }
+  .item-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+  .item-text {
+    width: 100%;
+    padding: 14px 0;
+    text-align: left;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .item-text:active {
+    opacity: 0.6;
+  }
+  .item-text:not(:last-child) {
+    padding: 11px 0 3px;
+  }
+  .is-done .item-text {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding-bottom: 11px;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .over,
+  .today {
+    color: var(--c-red);
+    font-weight: 600;
+  }
+  .soon {
+    color: var(--c-orange);
+    font-weight: 600;
+  }
+  .status-pill {
+    position: relative;
+    max-width: 100%;
+    padding: 2px 9px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--tint) 13%, transparent);
+    color: var(--tint);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .status-pill:focus-within {
+    outline: 2px solid var(--tint);
+    outline-offset: 2px;
+  }
+  .status-pill select,
+  .pick input {
+    position: absolute;
+    inset: -8px 0;
+    width: 100%;
+    height: calc(100% + 16px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px; /* smaller text makes iOS zoom in */
+    cursor: pointer;
+  }
+  .status-pill option {
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .section-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 44px;
+    text-align: left;
+    font-weight: 650;
+  }
+  .section-toggle svg {
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+  }
+  .section-toggle[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+  .text-btn {
+    min-height: 44px;
+    color: var(--tint);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  .text-btn:active {
+    opacity: 0.55;
+  }
+  .empty {
+    max-width: 34ch;
+    margin: 24px 0 8px;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Chips and buttons ---------- */
+
+  .chips {
+    display: flex;
+    gap: 8px;
+    margin: 0 calc(var(--pad) * -1);
+    padding: 12px var(--pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chips.wrap {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .chip {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 99px;
+    background: var(--fill);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: transform 100ms ease-out;
+  }
+  .chip:active {
+    transform: scale(0.96);
+  }
+  .chip[aria-pressed="true"],
+  .chip.on {
+    background: var(--tint);
+    color: var(--on-tint);
+  }
+  .chip-n {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  .pick:focus-within {
+    outline: 2px solid var(--tint);
+    outline-offset: 2px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--tint);
+  }
+  .chip[aria-pressed="true"] .dot {
+    background: currentColor;
+  }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: var(--surface);
+    font-weight: 600;
+    transition: transform 100ms ease-out;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn.primary {
+    background: var(--c-blue);
+    color: var(--on-tint);
+  }
+  .btn.danger {
+    margin-top: 28px;
+    color: var(--c-red);
+  }
+  .btn.quiet {
+    justify-content: flex-start;
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    background: none;
+    color: var(--tint);
+  }
+  .btn.quiet svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .starter {
+    display: grid;
+    gap: 10px;
+  }
+  .starter p {
+    max-width: 34ch;
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    text-wrap: pretty;
+  }
+  .home-foot {
+    margin-top: auto;
+    padding-top: 36px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+  .home-foot p {
+    margin: 12px 0 0;
+  }
+  .segmented {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+  }
+  .segmented label {
+    position: relative;
+    flex: 1;
+  }
+  .segmented input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .segmented span {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+    border-radius: 9px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .segmented input:checked + span {
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+  }
+  :root[data-theme="dark"] .segmented input:checked + span {
+    background: #494952;
+  }
+  .segmented input:focus-visible + span {
+    outline: 2px solid var(--tint);
+  }
+
+  /* ---------- Composer ---------- */
+
+  .composer {
+    position: fixed;
+    right: 0;
+    bottom: var(--kb, 0px);
+    left: 0;
+    z-index: 10;
+    padding: 0 var(--pad) calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 60%);
+    pointer-events: none;
+  }
+  .kb-open .composer {
+    padding-bottom: 8px;
+  }
+  .composer-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    border: 1px solid var(--edge);
+    border-radius: 26px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+    overflow: hidden;
+  }
+  .composer .chips {
+    display: none;
+    margin: 0;
+    padding: 10px 12px 4px;
+  }
+  .composer:is(:focus-within, .expanded) .chips {
+    display: flex;
+  }
+  .composer-row {
+    display: flex;
+    align-items: center;
+    padding: 5px 5px 5px 18px;
+  }
+  .composer-row input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font-size: 1.0625rem;
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .add-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--muted);
+    transition: transform 100ms ease-out, background-color 160ms;
+  }
+  .ready .add-btn {
+    background: var(--tint);
+    color: var(--on-tint);
+  }
+  .add-btn:active {
+    transform: scale(0.92);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: calc(84px + env(safe-area-inset-bottom) + var(--kb, 0px));
+    left: 50%;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    min-height: 46px;
+    padding: 4px 18px;
+    border-radius: 23px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.9375rem;
+    box-shadow: var(--shadow);
+    transform: translateX(-50%);
+    overflow-wrap: anywhere;
+  }
+  body:has(.composer:is(:focus-within, .expanded)) .toast {
+    bottom: calc(136px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  }
+  .toast button {
+    min-height: 40px;
+    font-weight: 700;
+  }
+
+  /* ---------- Sheet ---------- */
+
+  .sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    /* clip, not hidden: focusing a field must never scroll the sheet itself */
+    overflow: hidden;
+    overflow: clip;
+  }
+  .sheet::backdrop {
+    background: none;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+  }
+  .panel {
+    position: absolute;
+    right: 0;
+    bottom: var(--kb, 0px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top) - var(--kb, 0px));
+    border-radius: 22px 22px 0 0;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  /* Covers the gap when the spring overshoots. */
+  .panel::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 200px;
+    background: inherit;
+  }
+  .sheet-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    flex: none;
+    padding: 14px var(--pad) 4px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .grabber {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    margin-left: -19px;
+    border-radius: 3px;
+    background: var(--muted);
+    opacity: 0.45;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+  .sheet-head .bar-btn:first-of-type {
+    justify-self: start;
+  }
+  .sheet-head .bar-btn:last-child {
+    justify-self: end;
+  }
+  .sheet-body {
+    padding: 10px var(--pad) calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .input {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    padding: 13px 16px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface);
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    resize: none;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--tint);
+  }
+  .field h3 {
+    margin: 24px 0 10px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .sheet .chip:not([aria-pressed="true"], .on) {
+    background: var(--surface);
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 44px));
+    justify-content: space-between;
+  }
+  .swatch {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    color: var(--on-tint);
+  }
+  .swatch::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tint);
+  }
+  .swatch svg {
+    z-index: 1;
+    grid-area: 1 / 1;
+    stroke-width: 2.6;
+  }
+  .status-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+  }
+  .status-row + .status-row {
+    border-top: 1px solid var(--line);
+  }
+  .status-color,
+  .remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 48px;
+  }
+  .status-color .dot {
+    width: 18px;
+    height: 18px;
+  }
+  .status-row input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+  }
+  .status-row:has(input:focus) {
+    box-shadow: inset 0 -2px var(--tint);
+  }
+  .kind {
+    flex: none;
+    min-width: 58px;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 99px;
+    background: var(--fill);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .remove {
+    color: var(--muted);
+  }
+  .remove:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .remove svg {
+    width: 20px;
+    height: 20px;
+  }
+  .note {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+
+  /* ---------- Wide screens: lists beside the open list ---------- */
+
+  @media (min-width: 820px) {
+    body:not([data-empty]) .app {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+    }
+    body[data-view="list"] .home {
+      display: flex;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      min-height: 0;
+      overflow-y: auto;
+      background: color-mix(in srgb, var(--fill) 45%, var(--bg));
+    }
+    .home .bar::before {
+      display: none;
+    }
+    .home .bar {
+      position: static;
+    }
+    .home .large-title {
+      font-size: 1.75rem;
+    }
+    .list-row.active {
+      background: color-mix(in srgb, var(--tint) 14%, var(--surface));
+    }
+    .detail {
+      padding-inline: 32px;
+    }
+    .detail .bar {
+      margin-inline: -32px;
+      padding-inline: 32px;
+    }
+    .detail .chips:not(.wrap) {
+      margin-inline: 0;
+      padding-inline: 0;
+      flex-wrap: wrap;
+    }
+    .back {
+      visibility: hidden;
+    }
+    .composer {
+      left: 320px;
+      padding: 0 32px 24px;
+    }
+    .toast {
+      left: calc(50% + 160px);
+    }
+    body[data-empty] .home {
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    body[data-empty] .toast {
+      left: 50%;
+    }
+    .panel {
+      inset: 0;
+      width: 460px;
+      height: fit-content;
+      max-height: min(720px, calc(100dvh - 48px));
+      margin: auto;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .panel::after,
+    .grabber {
+      display: none;
+    }
+    .sheet-head {
+      padding: 10px 20px 4px;
+      touch-action: auto;
+    }
+    .sheet-body {
+      padding: 10px 20px 22px;
+    }
+  }
+
+  /* ---------- Preferences ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --glass: var(--bg);
+    }
+    .bar::before,
+    .composer-inner {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .composer-inner {
+      background: var(--surface);
+    }
+  }
+  @media (prefers-contrast: more) {
+    :root {
+      --glass: var(--bg);
+      --line: var(--muted);
+      --edge: var(--muted);
+    }
+    .composer-inner {
+      background: var(--surface);
+    }
+  }
+</style>
