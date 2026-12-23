@@ -6,7 +6,7 @@ import Analytics from "@/components/Analytics.astro";
 
 const title = "To-do";
 const description =
-  "Simple to-do and shopping lists with your own statuses and due dates. No account needed: everything is saved in your browser.";
+  "Simple to-do and shopping lists with your own statuses, due dates and repeating items. No account needed: everything is saved in your browser.";
 const url = new URL("/utils/todo", Astro.site).href;
 const image = new URL("/todo/social.png", Astro.site).href;
 const imageAlt = "A shopping list and a to-do list shown on two phones, one in the light theme and one in the dark theme.";
@@ -139,7 +139,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
 
     <form class="composer" id="composer" autocomplete="off">
       <div class="composer-inner">
-        <div class="chips" id="dueChips" role="group" aria-label="Due date"></div>
+        <div class="chips" id="dueChips" role="group" aria-label="Repeat and due date"></div>
         <div class="composer-row">
           <input
             id="newItem"
@@ -188,11 +188,18 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     color: Color;
     done: boolean;
   }
+  type Every = "daily" | "weekly" | "monthly";
+  interface Repeat {
+    every: Every;
+    from: string; // the date it counts from, so monthly on the 31st survives February
+    next: string | null; // while done: the day it comes back
+  }
   interface Item {
     id: string;
     text: string;
     status: string;
     due: string | null; // YYYY-MM-DD, local
+    repeat: Repeat | null; // null = one time; a repeating item always has a due date
   }
   interface List {
     id: string;
@@ -204,6 +211,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     doneOpen: boolean;
     draft: string;
     draftDue: string | null;
+    draftRepeat: Every | null;
   }
   interface State {
     v: 1;
@@ -215,6 +223,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   const THEME_KEY = "kk-todo:theme";
   const COLORS: Color[] = ["blue", "green", "orange", "red", "purple", "pink", "teal", "gray"];
   const DUE_SOON_DAYS = 3;
+  const REPEATS: [Every | null, string][] = [
+    [null, "One time"],
+    ["daily", "Daily"],
+    ["weekly", "Weekly"],
+    ["monthly", "Monthly"],
+  ];
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const wide = window.matchMedia("(min-width: 820px)");
@@ -250,6 +264,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   const CHECK = '<path d="M7 12.5l3.5 3.5L17 9"/>';
   const CROSS = '<path d="M7 7l10 10M17 7L7 17"/>';
   const CHEVRON = '<path d="M9 6l6 6-6 6"/>';
+  const REPEAT = '<path d="M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 014-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 01-4 4h-13"/>';
   const PLUS = '<path d="M12 5v14M5 12h14"/>';
 
   // ---------- State ----------
@@ -260,12 +275,28 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   ];
 
   function makeList(name: string, color: Color, statuses = defaultStatuses()): List {
-    return { id: uid(), name, color, statuses, items: [], filter: null, doneOpen: true, draft: "", draftDue: null };
+    return {
+      id: uid(),
+      name,
+      color,
+      statuses,
+      items: [],
+      filter: null,
+      doneOpen: true,
+      draft: "",
+      draftDue: null,
+      draftRepeat: null,
+    };
   }
 
   const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
   const asColor = (v: unknown): Color => (COLORS.includes(v as Color) ? (v as Color) : "blue");
   const asDate = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const asEvery = (v: unknown) => REPEATS.find(([every]) => every === v)?.[0] ?? null;
+  function asRepeat(v: any, due: string | null): Repeat | null {
+    const every = asEvery(v?.every);
+    return every && due ? { every, from: asDate(v.from) ?? due, next: asDate(v.next) } : null;
+  }
   const asArray = (v: unknown): any[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 
   // Stored data can be edited by hand or come from an older version, so check it.
@@ -276,6 +307,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       );
       if (!statuses.length) statuses = defaultStatuses();
       const ids = new Set(statuses.map((s) => s.id));
+      const draftDue = asDate(l.draftDue);
       return {
         id: str(l.id) || uid(),
         name: str(l.name, "Untitled"),
@@ -286,13 +318,16 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
           text: str(i.text),
           status: ids.has(i.status) ? i.status : statuses[0].id,
           due: asDate(i.due),
+          repeat: asRepeat(i.repeat, asDate(i.due)),
         })),
         filter: ids.has(l.filter) ? l.filter : null,
         doneOpen: l.doneOpen !== false,
         draft: str(l.draft),
-        draftDue: asDate(l.draftDue),
+        draftDue,
+        draftRepeat: draftDue ? asEvery(l.draftRepeat) : null,
       };
     });
+    updateRepeats(lists);
     return { v: 1, lists, last: str(raw?.last) || null };
   }
 
@@ -310,8 +345,6 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     }
   }
 
-  let state = load();
-
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
@@ -324,13 +357,14 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     const before = undoLabel ? JSON.stringify(state) : "";
     hideToast();
     fn();
+    updateRepeats(state.lists);
     if (undoLabel) {
       showToast(undoLabel, () => {
         const drafts = new Map(state.lists.map((l) => [l.id, l] as const));
         state = normalize(JSON.parse(before));
         for (const l of state.lists) {
           const now = drafts.get(l.id);
-          if (now) [l.draft, l.draftDue] = [now.draft, now.draftDue];
+          if (now) [l.draft, l.draftDue, l.draftRepeat] = [now.draft, now.draftDue, now.draftRepeat];
         }
         save();
         render();
@@ -352,6 +386,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     const [y, m, d] = iso.split("-").map(Number);
     return Date.UTC(y, m - 1, d) / 864e5;
   };
+  const isoOf = (day: number) => new Date(day * 864e5).toISOString().slice(0, 10);
   const daysUntil = (iso: string) => dayNumber(iso) - dayNumber(isoIn(0));
 
   function shortDate(iso: string): string {
@@ -371,6 +406,19 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     if (n === 0) return { label: "Due today", tone: "today" };
     return { label: n === 1 ? "Due tomorrow" : `Due in ${n} days`, tone: "soon" };
   }
+
+  // The due date and repeat labels under an item.
+  function dueTags(i: Item, done: boolean): Child[] {
+    if (!i.due) return [];
+    const { label, tone } = dueInfo(i.due, done);
+    const next = done && i.repeat?.next;
+    const nextLabel = next && `Next ${daysUntil(next) === 1 ? "tomorrow" : shortDate(next)}`;
+    return [
+      h("span", { class: `due ${tone}` }, nextLabel || label),
+      i.repeat && h("span", { class: "repeats" }, icon(REPEAT), repeatName(i.repeat.every)),
+    ];
+  }
+  const repeatName = (every: Every | null) => REPEATS.find(([e]) => e === every)![1];
 
   // ---------- List helpers ----------
 
@@ -393,6 +441,50 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     if (!l.items.length) return { text: "Empty", tone: "later" };
     return { text: open.length ? `${open.length} left` : "All done", tone: "later" };
   }
+
+  // ---------- Repeating items ----------
+
+  // The first date after `after` in the series that starts at `from`.
+  function nextDate(every: Every, from: string, after: string): string {
+    const start = dayNumber(from);
+    const min = dayNumber(after);
+    if (every !== "monthly") {
+      const step = every === "weekly" ? 7 : 1;
+      return isoOf(start + Math.max(0, Math.floor((min - start) / step) + 1) * step);
+    }
+    const a = new Date(start * 864e5);
+    const b = new Date(min * 864e5);
+    const year = (start > min ? a : b).getUTCFullYear();
+    for (let month = (start > min ? a : b).getUTCMonth(); ; month++) {
+      // Shorter months use their last day.
+      const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const day = Date.UTC(year, month, Math.min(a.getUTCDate(), lastDay)) / 864e5;
+      if (day > min) return isoOf(day);
+    }
+  }
+
+  // A finished repeating item stays checked off until its next date, then opens
+  // again. Safe to run at any time, however the item's status was changed.
+  function updateRepeats(lists: List[]) {
+    const today = isoIn(0);
+    for (const l of lists) {
+      for (const i of l.items) {
+        const r = i.repeat;
+        if (!r || !i.due) continue;
+        if (isDone(l, i) && r.next && daysUntil(r.next) <= 0) {
+          // After a long break, skip the dates that were missed in between.
+          i.due = r.next;
+          for (let n = i.due; daysUntil(n) <= 0; n = nextDate(r.every, r.from, n)) i.due = n;
+          i.status = firstOpen(l).id;
+          r.next = null;
+        }
+        if (!isDone(l, i)) r.next = null;
+        else r.next ??= nextDate(r.every, r.from, daysUntil(i.due) > 0 ? i.due : today);
+      }
+    }
+  }
+
+  let state = load();
 
   // Tapping the circle finishes an item (or reopens it). If the list has no
   // mix of open and done statuses, it steps to the next status instead.
@@ -623,7 +715,6 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
 
   function itemRow(l: List, i: Item, siblings: number): HTMLElement {
     const status = statusOf(l, i);
-    const due = i.due ? dueInfo(i.due, status.done) : null;
     const mixed = l.statuses.some((s) => s.done !== status.done);
     const simple = isSimple(l);
     const next = l.statuses[(l.statuses.indexOf(status) + 1) % l.statuses.length];
@@ -652,7 +743,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
           { type: "button", class: "item-text", title: "Edit", "data-f": `edit-${i.id}`, onclick: () => itemSheet(l.id, i.id) },
           i.text,
         ),
-        (due || !simple) &&
+        (i.due || !simple) &&
           h(
             "div",
             { class: "item-meta" },
@@ -663,7 +754,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
                 h("span", {}, status.name),
                 statusSelect(l, i),
               ),
-            due && h("span", { class: `due ${due.tone}` }, due.label),
+            ...dueTags(i, status.done),
           ),
       ),
       grip(i.id, i.text, siblings, (ids) => reorder(l.items, ids)),
@@ -730,6 +821,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       if (open.length) kids.push(group(open));
       else kids.push(h("p", { class: "empty" }, "All done."));
       if (done.length) {
+        const clearable = done.filter((i) => !i.repeat); // repeating items come back, so keep them
         const doneStatuses = l.statuses.filter((s) => s.done);
         kids.push(
           h(
@@ -758,16 +850,20 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
                 },
                 "Uncheck all",
               ),
-            h(
-              "button",
-              {
-                type: "button",
-                class: "text-btn",
-                onclick: () =>
-                  mutate(() => void (l.items = l.items.filter((i) => !done.includes(i))), `${count(done.length)} removed`),
-              },
-              "Clear",
-            ),
+            clearable.length > 0 &&
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "text-btn",
+                  onclick: () =>
+                    mutate(
+                      () => void (l.items = l.items.filter((i) => !clearable.includes(i))),
+                      `${count(clearable.length)} removed`,
+                    ),
+                },
+                "Clear",
+              ),
           ),
         );
         if (l.doneOpen) kids.push(group(done));
@@ -969,10 +1065,29 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     ];
   }
 
+  // Like the date chip: a transparent native select over a chip.
+  function repeatPick(value: Every | null, onPick: (v: Every | null) => void) {
+    const sel = h(
+      "select",
+      { "aria-label": "Repeat", onchange: () => onPick(asEvery(sel.value)) },
+      ...REPEATS.map(([every, label]) => h("option", { value: every ?? "" }, label)),
+    );
+    sel.value = value ?? "";
+    return h("label", { class: `chip pick${value ? " on" : ""}` }, icon(REPEAT), h("span", {}, repeatName(value)), sel);
+  }
+
   function renderComposer(l: List) {
     $("dueChips").replaceChildren(
+      repeatPick(l.draftRepeat, (v) => {
+        l.draftRepeat = v;
+        if (v) l.draftDue ??= isoIn(0); // repeating needs a date to count from
+        save();
+        renderComposer(l);
+        newItem.focus();
+      }),
       ...dueChips(l.draftDue, (v) => {
         l.draftDue = v;
+        if (!v) l.draftRepeat = null;
         save();
         renderComposer(l);
         newItem.focus();
@@ -986,9 +1101,14 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     const filtered = l.statuses.find((s) => s.id === l.filter);
     if (filtered?.done) l.filter = null; // otherwise the new item would be hidden
     const status = filtered && !filtered.done ? filtered : firstOpen(l);
-    for (const text of texts) l.items.push({ id: uid(), text: text.slice(0, 500), status: status.id, due: l.draftDue });
+    const due = l.draftDue;
+    for (const text of texts) {
+      const repeat = asRepeat({ every: l.draftRepeat }, due);
+      l.items.push({ id: uid(), text: text.slice(0, 500), status: status.id, due, repeat });
+    }
     l.draft = "";
     l.draftDue = null;
+    l.draftRepeat = null;
   }
   function revealLast(l: List) {
     const id = l.items[l.items.length - 1]?.id;
@@ -1175,7 +1295,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     const l0 = findList(listId);
     const i0 = l0?.items.find((i) => i.id === itemId);
     if (!l0 || !i0) return;
-    const draft = { ...i0 };
+    const draft = { status: i0.status, due: i0.due, every: i0.repeat?.every ?? null };
 
     const text = h("textarea", { rows: 1, maxlength: 500, "aria-label": "Item", value: i0.text, class: "input" });
     const fit = () => {
@@ -1216,11 +1336,35 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       dates.replaceChildren(
         ...dueChips(draft.due, (v) => {
           draft.due = v;
+          if (!v) draft.every = null;
           paintDates();
+          paintRepeats();
         }),
+      );
+    const repeats = h("div", { class: "chips wrap", role: "group", "aria-label": "Repeat" });
+    const paintRepeats = () =>
+      repeats.replaceChildren(
+        ...REPEATS.map(([every, label]) =>
+          h(
+            "button",
+            {
+              type: "button",
+              class: "chip",
+              "aria-pressed": String(draft.every === every),
+              onclick: () => {
+                draft.every = every;
+                if (every) draft.due ??= isoIn(0); // repeating needs a date to count from
+                paintDates();
+                paintRepeats();
+              },
+            },
+            label,
+          ),
+        ),
       );
     paintStatuses();
     paintDates();
+    paintRepeats();
 
     openSheet({
       title: "Edit item",
@@ -1229,6 +1373,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
         text,
         field("Status", statuses),
         field("Due date", dates),
+        field("Repeat", repeats),
         h(
           "button",
           {
@@ -1248,10 +1393,13 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
         const l = findList(listId);
         const i = l?.items.find((x) => x.id === itemId);
         const next = text.value.replace(/\s*\n\s*/g, " ").trim() || i0.text;
-        if (!l || !i || (next === i0.text && draft.status === i0.status && draft.due === i0.due)) return;
+        if (!l || !i) return;
+        const moved = draft.due !== i.due || draft.every !== (i.repeat?.every ?? null);
+        if (next === i0.text && draft.status === i0.status && !moved) return;
         mutate(() => {
           i.text = next;
           i.due = draft.due;
+          if (moved) i.repeat = asRepeat({ every: draft.every }, draft.due);
           if (l.statuses.some((s) => s.id === draft.status)) i.status = draft.status;
         });
       },
@@ -1508,6 +1656,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       s: l.statuses.map((s) => [s.name, s.color, s.done ? 1 : 0]),
       i: l.items.map((i) => {
         const status = l.statuses.indexOf(statusOf(l, i));
+        if (i.repeat) return [i.text, status, i.due, i.repeat.every, i.repeat.from];
         return i.due ? [i.text, status, i.due] : [i.text, status];
       }),
     };
@@ -1534,6 +1683,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
       text: str(i[0]).slice(0, 500),
       status: statuses[i[1]]?.id,
       due: i[2],
+      repeat: { every: i[3], from: i[4] },
     }));
     const raw = { name: data.n.trim().slice(0, 80) || "Shared list", color: data.c, statuses, items };
     return normalize({ lists: [raw] }).lists[0];
@@ -1639,7 +1789,6 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     const simple = isSimple(shared);
     const preview = shared.items.map((i) => {
       const status = statusOf(shared, i);
-      const due = i.due ? dueInfo(i.due, status.done) : null;
       return h(
         "li",
         { class: `row item${status.done ? " is-done" : ""}` },
@@ -1652,12 +1801,12 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
           "div",
           { class: "item-main" },
           h("span", { class: "item-text" }, i.text, status.done && h("span", { class: "sr" }, " (done)")),
-          (due || !simple) &&
+          (i.due || !simple) &&
             h(
               "div",
               { class: "item-meta" },
               !simple && h("span", { class: "status-pill", style: tint(status.color) }, status.name),
-              due && h("span", { class: `due ${due.tone}` }, due.label),
+              ...dueTags(i, status.done),
             ),
         ),
       );
@@ -1753,6 +1902,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
   const checkDay = () => {
     if (today === isoIn(0)) return;
     today = isoIn(0);
+    updateRepeats(state.lists);
     render();
   };
   setInterval(checkDay, 60_000);
@@ -2221,6 +2371,16 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     color: var(--c-orange);
     font-weight: 600;
   }
+  .repeats {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .repeats svg,
+  .pick svg {
+    width: 15px;
+    height: 15px;
+  }
   .status-pill {
     position: relative;
     max-width: 100%;
@@ -2236,7 +2396,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     outline-offset: 2px;
   }
   .status-pill select,
-  .pick input {
+  .pick :is(input, select) {
     position: absolute;
     inset: -8px 0;
     width: 100%;
@@ -2248,7 +2408,7 @@ const imageAlt = "A shopping list and a to-do list shown on two phones, one in t
     font-size: 16px; /* smaller text makes iOS zoom in */
     cursor: pointer;
   }
-  .status-pill option {
+  :is(.status-pill, .pick) option {
     color: var(--text);
     background: var(--surface);
   }
