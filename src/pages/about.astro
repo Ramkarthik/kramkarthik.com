@@ -3,6 +3,7 @@ import Base from "@/layouts/Base.astro";
 import { AppConfig } from "@/utils/AppConfig";
 import Intro from "@/components/Intro.astro";
 import SideProjects from "@/components/SideProjects.astro";
+import SocialLinks from "@/components/SocialLinks.astro";
 import Writing from "@/components/Writing.astro";
 ---
 
@@ -14,14 +15,15 @@ import Writing from "@/components/Writing.astro";
   }}
 >
   <header class="page-header about-header">
-    <h1>About</h1>
     <img
       class="about-photo"
       src="/images/ramkarthik.jpg"
       alt={AppConfig.author}
-      width="340"
-      height="340"
+      width="330"
+      height="330"
     />
+    <h1>{AppConfig.author}</h1>
+    <SocialLinks />
   </header>
 
   <section>

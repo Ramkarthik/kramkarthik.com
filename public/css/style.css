@@ -427,18 +427,26 @@ pre {
   margin: 2em 0;
 }
 
-/* About page: title on the left, portrait on the right */
+/* About page: a centered portrait, name and links open the page */
 .about-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.about-header h1 {
+  color: var(--ink);
+}
+
+.about-header .social-links {
+  justify-content: center;
 }
 
 .about-photo {
-  flex: none;
-  width: 96px;
-  margin: 0;
+  width: 160px;
+  margin: 0 auto 1.75rem;
+  border-radius: 50%;
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
 }
 
 .garden-stages {
@@ -519,6 +527,14 @@ pre {
   }
   h2 {
     font-size: 1.45em;
+  }
+
+  .about-header {
+    margin-bottom: 3rem;
+  }
+  .about-photo {
+    width: 136px;
+    margin-bottom: 1.4rem;
   }
 
   /* Invisible ~44px tap areas around the small mono links */
