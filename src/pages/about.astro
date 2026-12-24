@@ -13,18 +13,18 @@ import Writing from "@/components/Writing.astro";
     image: AppConfig.image,
   }}
 >
-  <header class="page-header">
+  <header class="page-header about-header">
     <h1>About</h1>
-  </header>
-
-  <section>
     <img
       class="about-photo"
       src="/images/ramkarthik.jpg"
       alt={AppConfig.author}
-      width="396"
-      height="396"
+      width="340"
+      height="340"
     />
+  </header>
+
+  <section>
     <Intro />
   </section>
 
@@ -33,7 +33,7 @@ import Writing from "@/components/Writing.astro";
       <span>Projects</span>
       <a href="/projects">all projects →</a>
     </h2>
-    <SideProjects />
+    <SideProjects intro={false} />
   </section>
 
   <section>

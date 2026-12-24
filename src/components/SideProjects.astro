@@ -3,11 +3,12 @@ import { AppConfig } from "@/utils/AppConfig";
 
 interface Props {
   compact?: boolean;
+  intro?: boolean;
 }
-const { compact = false } = Astro.props;
+const { compact = false, intro = !compact } = Astro.props;
 ---
 
-{!compact && <p>Some of the things I've built in my free time...</p>}
+{intro && <p>Some of the things I've built in my free time...</p>}
 
 <div class:list={["post-list", { compact }]}>
   <ul>

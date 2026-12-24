@@ -427,11 +427,24 @@ pre {
   margin: 2em 0;
 }
 
-/* About page portrait */
+/* About page: title on the left, portrait on the right */
+.about-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
 .about-photo {
-  float: right;
-  width: 180px;
-  margin: 0.4em 0 1em 1.6em;
+  flex: none;
+  width: 96px;
+  margin: 0;
+}
+
+.garden-stages {
+  font-size: var(--fs-mono-small);
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 /* Legacy helpers kept for content that may use them */
@@ -498,11 +511,6 @@ pre {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 600px) {
-  .about-photo {
-    float: none;
-    width: 140px;
-    margin: 0 0 1.4em;
-  }
   body {
     line-height: 1.65;
   }
@@ -511,6 +519,32 @@ pre {
   }
   h2 {
     font-size: 1.45em;
+  }
+
+  /* Invisible ~44px tap areas around the small mono links */
+  .site-nav a,
+  .section-label a,
+  .site-footer a {
+    position: relative;
+  }
+  .site-nav a::after,
+  .section-label a::after,
+  .site-footer a::after {
+    content: "";
+    position: absolute;
+    inset: -4px -5px -18px;
+  }
+  .site-nav .wordmark::after {
+    inset: -18px -5px -4px;
+  }
+  .section-label a::after {
+    inset: -15px 0;
+  }
+  .site-footer nav {
+    gap: 36px;
+  }
+  .site-footer a::after {
+    inset-inline: -18px;
   }
 }
 
