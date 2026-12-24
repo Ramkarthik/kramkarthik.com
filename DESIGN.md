@@ -57,7 +57,7 @@ Navigation-style links (nav, lists, footer, meta) are not underlined until hover
 - **Meta lines** (`.meta`): items separated by `/` added in CSS, so a line never starts with a separator
 - **Post**: title, then one meta line (`date / category / garden stage / N min read`), then the body, a centered `<hr>` (65% width), tags, reply links, and newer/older links
 - **Archive** (`/blog`): gray year headings with `Mon DD  Title` rows. Category pages show ISO dates
-- **Home**: short hero (name, a few lines of intro, "more about me →"), then the latest post as a lead story (meta line, large title, summary, "read the post →") between hairlines, the next 8 posts as dated rows, projects as a compact two-column grid, and a centered "follow along" line
+- **Home**: short hero (name, a few lines of intro, "more about me →", and x/email/rss links with small icons), then the latest post as a lead story (meta line, large title, summary, "read the post →") between hairlines, the next 8 posts as dated rows, projects as a compact two-column grid, and a centered "follow along" line
 - **About**: the full intro, the projects list, and the writing philosophy with the Aaron Swartz quote and the digital-garden stages
 - **Code**: light Prism theme (`public/css/prism.css`) on `--paper-sunk` with a hairline border
 - **Footer**: copyright, `rss x top ↑`
