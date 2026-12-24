@@ -427,6 +427,13 @@ pre {
   margin: 2em 0;
 }
 
+/* About page portrait */
+.about-photo {
+  float: right;
+  width: 180px;
+  margin: 0.4em 0 1em 1.6em;
+}
+
 /* Legacy helpers kept for content that may use them */
 .kicker,
 .subtitle {
@@ -491,6 +498,11 @@ pre {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 600px) {
+  .about-photo {
+    float: none;
+    width: 140px;
+    margin: 0 0 1.4em;
+  }
   body {
     line-height: 1.65;
   }
