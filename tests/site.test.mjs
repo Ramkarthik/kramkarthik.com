@@ -30,9 +30,12 @@ test("a theme is active only inside its published window", async t => {
   }
 });
 
-test("a disabled publication never loads its stylesheet", () => {
-  const [disabled] = buildSite([{ ...entry, disabled: true }]);
-  assert.doesNotMatch(disabled, /redesign\.css/);
+test("a disabled replacement leaves the blog in its original state", async t => {
+  const [disabled] = buildSite([entry, { ...entry, id: "2026-12-29-02", disabled: true }]);
+  assert.doesNotMatch(disabled, /redesign\.css|<redesign-bar/);
+  const page = await openSite(t, disabled);
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  assert(await page.locator("main").isVisible());
 });
 
 test("an open tab drops the theme at expiry", async t => {
