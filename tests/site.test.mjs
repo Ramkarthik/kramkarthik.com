@@ -33,6 +33,8 @@ test("the live credit displays the designer and optional handle", async t => {
   const bar = page.locator("redesign-bar aside");
   const profile = bar.getByRole("link", { name: "@priya_example" });
   assert.equal(await profile.getAttribute("href"), "https://x.com/priya_example");
+  const gallery = bar.getByRole("link", { name: "Gallery" });
+  assert.equal(await gallery.getAttribute("href"), "https://redesign.kramkarthik.com/");
   assert.match(await bar.innerText(), /Today’s design by Priya\s*\(@priya_example\)/);
 });
 
