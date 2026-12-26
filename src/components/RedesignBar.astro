@@ -1,0 +1,19 @@
+<redesign-bar>
+  <aside aria-label="Visitor redesign"></aside>
+</redesign-bar>
+
+<style>
+  redesign-bar {
+    display: none;
+  }
+
+  :global(html[data-redesign-available]) redesign-bar {
+    display: block;
+    margin-top: 3rem;
+    padding: 1rem;
+    background: #efecec;
+    color: #1f1e1e;
+    font: 14px/1.6 "IBM Plex Mono", monospace;
+    overflow-wrap: anywhere;
+  }
+</style>

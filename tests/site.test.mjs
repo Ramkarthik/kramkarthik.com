@@ -54,10 +54,12 @@ test("a disabled replacement leaves the blog in its original state", async t => 
 
 test("an open tab drops the theme at expiry", async t => {
   const page = await openSite(t, html, { now: "2026-12-30T09:11:50Z" });
+  assert(await page.locator("redesign-bar:has(+ footer)").isVisible());
   assert.equal(await page.locator("html[data-redesign]").count(), 1);
   await page.clock.fastForward(10_000);
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
   assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
+  assert.equal(await page.locator("redesign-bar").isVisible(), false);
 });
 
 test("returning to a suspended tab checks the clock before the timer fires", async t => {

@@ -2,6 +2,7 @@
 import Analytics from "@/components/Analytics.astro";
 import Head, { type HeadProps } from "@/components/Head.astro";
 import Nav from "@/components/Nav.astro";
+import RedesignBar from "@/components/RedesignBar.astro";
 import { AppConfig } from "@/utils/AppConfig";
 import history from "@/data/redesigns.json";
 import { latestRedesign, redesignStylesheet } from "@/utils/redesign";
@@ -50,6 +51,7 @@ const {
               const active = !!root.dataset.redesignId && published <= now &&
                 now < expires && expires - published <= 86_400_000;
               root.toggleAttribute("data-redesign", active);
+              root.toggleAttribute("data-redesign-available", active);
               stylesheet.media = active ? "all" : "not all";
               if (active) timer = setTimeout(refresh, expires - now);
             }
@@ -96,6 +98,7 @@ const {
       <main>
         <slot />
       </main>
+      {design?.disabled === false && <RedesignBar />}
       <footer class="site-footer">
         <p>
           © {new Date().getFullYear()}
