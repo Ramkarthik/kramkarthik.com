@@ -3,7 +3,10 @@ import Analytics from "@/components/Analytics.astro";
 import Head, { type HeadProps } from "@/components/Head.astro";
 import Nav from "@/components/Nav.astro";
 import { AppConfig } from "@/utils/AppConfig";
-import { redesignStylesheet } from "@/utils/redesign";
+import history from "@/data/redesigns.json";
+import { latestRedesign, redesignStylesheet } from "@/utils/redesign";
+
+const design = latestRedesign(history);
 
 const {
   props: { title, description, image },
@@ -26,7 +29,7 @@ const {
     />
     <link rel="stylesheet" href="/css/style.css" type="text/css" />
     <link rel="stylesheet" href="/css/prism.css" type="text/css" />
-    <link rel="stylesheet" href={redesignStylesheet()} type="text/css" />
+    <link rel="stylesheet" href={redesignStylesheet(design?.id)} type="text/css" />
     <Head props={{ title, description, image }} />
     <link
       rel="alternate"
