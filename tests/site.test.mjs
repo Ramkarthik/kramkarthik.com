@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { buildSite, entry, openSite } from "./site.mjs";
 
 const [html, todo, markdown] = buildSite([entry], {
@@ -7,6 +8,11 @@ const [html, todo, markdown] = buildSite([entry], {
 });
 
 test("standalone utilities contain no theme links, flags or controls", () => {
+  const rules = readFileSync("public/_headers", "utf8").split("\n")
+    .filter(line => line && !line.startsWith("#"));
+  assert.equal(rules[0], "/*");
+  assert.match(rules[1], /^  Content-Security-Policy: /);
+  assert.deepEqual(rules.slice(2), ["/utils/*", "  ! Content-Security-Policy"]);
   for (const utility of [todo, markdown]) {
     assert.doesNotMatch(utility, /redesign\.css|data-redesign|redesign-bar|redesign-chat/);
   }
