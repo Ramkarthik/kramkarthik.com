@@ -70,6 +70,18 @@ test("blocked storage still allows a local switch", async t => {
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
 });
 
+test("a new publication resets the preference even on the same date", async t => {
+  const page = await openSite(t, html);
+  await page.getByRole("button", { name: "View original" }).click();
+  const [replacement] = buildSite([entry, { ...entry, id: "2026-12-29-02" }]);
+  await page.route("https://blog.test/", route => route.fulfill({
+    contentType: "text/html", body: replacement,
+  }));
+  await page.reload();
+  assert.equal(await page.locator("html[data-redesign]").getAttribute("data-redesign-id"), "2026-12-29-02");
+  assert(await page.getByRole("button", { name: "View original" }).isVisible());
+});
+
 test("the blog exposes current metadata without activating the theme in static HTML", () => {
   const root = html.match(/<html\b[^>]*>/)[0];
   assert.match(root, /data-redesign-id="2026-12-29-01"/);
