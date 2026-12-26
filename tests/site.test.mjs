@@ -12,6 +12,20 @@ test("standalone utilities contain no theme links, flags or controls", () => {
   }
 });
 
+test("historical text stays out of the page and current text cannot inject markup", async t => {
+  const payload = '"><img id="injected" src="x" onerror="window.injected=true">';
+  const previous = {
+    ...entry, id: "2026-12-28-01", name: "old-name" + payload,
+    xHandle: "old-handle" + payload, prompt: "old-prompt" + payload,
+  };
+  const current = { ...entry, name: payload, xHandle: payload, prompt: "new-prompt" + payload };
+  const [result] = buildSite([previous, current]);
+  assert.doesNotMatch(result, /old-name|old-handle|old-prompt|new-prompt/);
+  const page = await openSite(t, result);
+  assert.equal(await page.locator("#injected").count(), 0);
+  assert.equal(await page.evaluate(() => window.injected), undefined);
+});
+
 test("the blog exposes current metadata without activating the theme in static HTML", () => {
   const root = html.match(/<html\b[^>]*>/)[0];
   assert.match(root, /data-redesign-id="2026-12-29-01"/);
