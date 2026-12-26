@@ -38,6 +38,18 @@ test("the live credit displays the designer and optional handle", async t => {
   assert.match(await bar.innerText(), /Today’s design by Priya\s*\(@priya_example\)/);
 });
 
+test("the keyboard switches both ways and preserves focus", async t => {
+  const page = await openSite(t, html);
+  const button = page.getByRole("button", { name: "View original" });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  assert(await page.getByRole("button", { name: "View redesign" }).isVisible());
+  await page.keyboard.press("Space");
+  assert.equal(await page.locator("html[data-redesign]").count(), 1);
+  assert(await button.isVisible());
+});
+
 test("the blog exposes current metadata without activating the theme in static HTML", () => {
   const root = html.match(/<html\b[^>]*>/)[0];
   assert.match(root, /data-redesign-id="2026-12-29-01"/);
@@ -66,7 +78,7 @@ test("a disabled replacement leaves the blog in its original state", async t => 
 
 test("an open tab drops the theme at expiry", async t => {
   const page = await openSite(t, html, { now: "2026-12-30T09:11:50Z" });
-  assert(await page.locator("redesign-bar:has(+ footer)").isVisible());
+  assert(await page.locator("redesign-bar:has(~ footer)").isVisible());
   assert.equal(await page.locator("html[data-redesign]").count(), 1);
   await page.clock.fastForward(10_000);
   assert.equal(await page.locator("html[data-redesign]").count(), 0);

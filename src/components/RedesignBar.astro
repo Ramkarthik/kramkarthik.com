@@ -14,10 +14,38 @@ const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandl
       <span> (<a href={`https://x.com/${handle}`} rel="noreferrer noopener">@{handle}</a>)</span>
     )}
     · <a href="https://redesign.kramkarthik.com/">Gallery</a>
+    · <button type="button">View original</button>
   </aside>
 </redesign-bar>
 
+<script is:inline>
+  (() => {
+    const button = document.querySelector("redesign-bar button");
+    button.addEventListener("click", () => {
+      document.dispatchEvent(new Event("redesign-toggle"));
+      button.textContent = document.documentElement.hasAttribute("data-redesign")
+        ? "View original"
+        : "View redesign";
+    });
+  })();
+</script>
+
 <style>
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0.25em;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
   redesign-bar {
     display: none;
   }

@@ -44,18 +44,23 @@ const {
             const published = Date.parse(root.dataset.redesignPublishedAt);
             const expires = Date.parse(root.dataset.redesignExpiresAt);
             const stylesheet = document.getElementById("redesign-css");
+            let original = false;
             let timer;
             function refresh() {
               clearTimeout(timer);
               const now = Date.now();
               const active = !!root.dataset.redesignId && published <= now &&
                 now < expires && expires - published <= 86_400_000;
-              root.toggleAttribute("data-redesign", active);
+              root.toggleAttribute("data-redesign", active && !original);
               root.toggleAttribute("data-redesign-available", active);
-              stylesheet.media = active ? "all" : "not all";
+              stylesheet.media = active && !original ? "all" : "not all";
               if (active) timer = setTimeout(refresh, expires - now);
             }
             refresh();
+            document.addEventListener("redesign-toggle", () => {
+              original = !original;
+              refresh();
+            });
             document.addEventListener("visibilitychange", () => {
               if (!document.hidden) refresh();
             });
