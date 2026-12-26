@@ -98,7 +98,7 @@ const {
       <main>
         <slot />
       </main>
-      {design?.disabled === false && <RedesignBar />}
+      {design?.disabled === false && <RedesignBar name={design.name} xHandle={design.xHandle} />}
       <footer class="site-footer">
         <p>
           © {new Date().getFullYear()}

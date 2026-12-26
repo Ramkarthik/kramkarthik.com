@@ -24,6 +24,14 @@ test("historical text stays out of the page and current text cannot inject marku
   const page = await openSite(t, result);
   assert.equal(await page.locator("#injected").count(), 0);
   assert.equal(await page.evaluate(() => window.injected), undefined);
+  assert.equal(await page.locator("redesign-bar bdi").textContent(), payload);
+  assert.equal(await page.locator('redesign-bar a[href^="https://x.com/"]').count(), 0);
+});
+
+test("the live credit displays the designer and optional handle", async t => {
+  const page = await openSite(t, html);
+  const bar = page.locator("redesign-bar aside");
+  assert.match(await bar.innerText(), /Today’s design by Priya\s*\(@priya_example\)/);
 });
 
 test("the blog exposes current metadata without activating the theme in static HTML", () => {

@@ -1,5 +1,17 @@
+---
+import type { RedesignEntry } from "@/utils/redesign";
+
+type Props = Pick<RedesignEntry, "name" | "xHandle">;
+const { name, xHandle } = Astro.props;
+const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandle)
+  ? xHandle
+  : undefined;
+---
+
 <redesign-bar>
-  <aside aria-label="Visitor redesign"></aside>
+  <aside aria-label="Visitor redesign">
+    Today’s design by <bdi>{name}</bdi>{handle && <span> (@{handle})</span>}
+  </aside>
 </redesign-bar>
 
 <style>
