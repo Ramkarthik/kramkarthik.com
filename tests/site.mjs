@@ -4,17 +4,22 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 
-export async function openSite(t, html, { now = "2026-12-29T12:00:00Z", css = "" } = {}) {
+export async function openSite(t, html, {
+  now = "2026-12-29T12:00:00Z", css = "", javaScriptEnabled = true,
+} = {}) {
   const browser = await chromium.launch({ chromiumSandbox: true });
   t.after(() => browser.close());
-  const page = await browser.newPage();
-  await page.clock.install({ time: new Date(now) });
+  const page = await browser.newPage({ javaScriptEnabled });
+  if (javaScriptEnabled) await page.clock.install({ time: new Date(now) });
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin !== "https://blog.test") return route.abort();
     if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
     if (url.pathname === "/css/redesign.css") {
       return route.fulfill({ contentType: "text/css", body: css });
+    }
+    if (["/css/style.css", "/css/prism.css"].includes(url.pathname)) {
+      return route.fulfill({ path: join("public", url.pathname) });
     }
     return route.abort();
   });

@@ -41,3 +41,15 @@ test("returning to a suspended tab checks the clock before the timer fires", asy
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
 });
+
+test("without JavaScript the original styles, main content and navigation remain", async t => {
+  const page = await openSite(t, html, {
+    javaScriptEnabled: false,
+    css: "html[data-redesign] body { color: red }",
+  });
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  assert(await page.locator("main").isVisible());
+  assert(await page.locator("nav a").first().isVisible());
+  assert(await page.locator("body").evaluate(el => getComputedStyle(el).getPropertyValue("--paper")));
+  assert.equal(await page.locator("redesign-bar").isVisible(), false);
+});
