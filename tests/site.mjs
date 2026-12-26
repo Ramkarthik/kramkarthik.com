@@ -1,0 +1,32 @@
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+// Exercise the real layout without modifying the working tree or published history.
+export function buildSite(history, css = "") {
+  const root = mkdtempSync(join(tmpdir(), "blog-redesign-"));
+  try {
+    for (const file of ["astro.config.mjs", "tsconfig.json", "package.json", "src", "public"]) {
+      cpSync(file, join(root, file), { recursive: true });
+    }
+    symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
+    writeFileSync(join(root, "src/data/redesigns.json"), JSON.stringify(history));
+    writeFileSync(join(root, "public/css/redesign.css"), css);
+    execFileSync(resolve("node_modules/.bin/astro"), ["build"], { cwd: root });
+    return readFileSync(join(root, "dist/index.html"), "utf8");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+export const entry = {
+  id: "2026-12-29-01",
+  name: "Priya",
+  xHandle: "priya_example",
+  prompt: "Bright colors and large type",
+  publishedAt: "2026-12-29T09:12:00Z",
+  expiresAt: "2026-12-30T09:12:00Z",
+  baseCommit: "8a935c7",
+  disabled: false,
+};

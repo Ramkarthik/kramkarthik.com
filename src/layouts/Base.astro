@@ -13,7 +13,11 @@ const {
 } = Astro.props as HeadProps;
 ---
 
-<html lang="en">
+<html
+  lang="en"
+  data-redesign-id={design?.id}
+  data-redesign-expires-at={design?.expiresAt}
+>
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
