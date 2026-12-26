@@ -148,6 +148,37 @@ test("a disabled replacement leaves the blog in its original state", async t => 
   assert(await page.locator("main").isVisible());
 });
 
+test("a hand-written theme restores the original appearance on toggle, expiry and takedown", async t => {
+  const css = `
+    html[data-redesign] body { background: #16253c; color: #faf5ea; }
+    html[data-redesign] main { border-top: 4px solid #f0bf66; }
+  `;
+  const page = await openSite(t, html, { css, now: "2026-12-30T09:11:00Z" });
+  const background = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === "rgb(22, 37, 60)");
+    const button = page.getByRole("button", { name: "View original" });
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    assert(box && box.x >= 0 && box.x + box.width <= width);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await button.click();
+    assert.equal(await background(), "rgb(248, 246, 246)");
+    await page.getByRole("button", { name: "View redesign" }).click();
+    assert.equal(await background(), "rgb(22, 37, 60)");
+  }
+  await page.clock.fastForward(60_000);
+  assert.equal(await background(), "rgb(248, 246, 246)");
+  assert.equal(await page.locator("redesign-bar").isVisible(), false);
+
+  const [disabled] = buildSite([{ ...entry, disabled: true }]);
+  const afterTakedown = await openSite(t, disabled, { css });
+  assert.equal(await afterTakedown.locator("body").evaluate(el => getComputedStyle(el).backgroundColor),
+    "rgb(248, 246, 246)");
+  assert.equal(await afterTakedown.locator("redesign-bar").count(), 0);
+});
+
 test("an open tab drops the theme at expiry", async t => {
   const page = await openSite(t, html, { now: "2026-12-30T09:11:50Z" });
   assert(await page.locator("redesign-bar:has(~ footer)").isVisible());
