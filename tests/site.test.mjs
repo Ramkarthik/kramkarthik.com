@@ -31,6 +31,8 @@ test("historical text stays out of the page and current text cannot inject marku
 test("the live credit displays the designer and optional handle", async t => {
   const page = await openSite(t, html);
   const bar = page.locator("redesign-bar aside");
+  const profile = bar.getByRole("link", { name: "@priya_example" });
+  assert.equal(await profile.getAttribute("href"), "https://x.com/priya_example");
   assert.match(await bar.innerText(), /Today’s design by Priya\s*\(@priya_example\)/);
 });
 

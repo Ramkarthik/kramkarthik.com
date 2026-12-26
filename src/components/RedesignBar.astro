@@ -10,7 +10,9 @@ const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandl
 
 <redesign-bar>
   <aside aria-label="Visitor redesign">
-    Today’s design by <bdi>{name}</bdi>{handle && <span> (@{handle})</span>}
+    Today’s design by <bdi>{name}</bdi>{handle && (
+      <span> (<a href={`https://x.com/${handle}`} rel="noreferrer noopener">@{handle}</a>)</span>
+    )}
   </aside>
 </redesign-bar>
 
