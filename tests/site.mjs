@@ -28,7 +28,7 @@ export async function openSite(t, html, {
 }
 
 // Exercise the real layout without modifying the working tree or published history.
-export function buildSite(history, css = "") {
+export function buildSite(history, { routes = ["index.html"] } = {}) {
   const root = mkdtempSync(join(tmpdir(), "blog-redesign-"));
   try {
     for (const file of ["astro.config.mjs", "tsconfig.json", "package.json", "src", "public"]) {
@@ -36,9 +36,8 @@ export function buildSite(history, css = "") {
     }
     symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
     writeFileSync(join(root, "src/data/redesigns.json"), JSON.stringify(history));
-    writeFileSync(join(root, "public/css/redesign.css"), css);
     execFileSync(resolve("node_modules/.bin/astro"), ["build"], { cwd: root });
-    return readFileSync(join(root, "dist/index.html"), "utf8");
+    return routes.map(route => readFileSync(join(root, "dist", route), "utf8"));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildSite, entry, openSite } from "./site.mjs";
 
-const html = buildSite([entry]);
+const [html, todo, markdown] = buildSite([entry], {
+  routes: ["index.html", "utils/todo/index.html", "utils/markdown-viewer/index.html"],
+});
+
+test("standalone utilities contain no theme links, flags or controls", () => {
+  for (const utility of [todo, markdown]) {
+    assert.doesNotMatch(utility, /redesign\.css|data-redesign|redesign-bar|redesign-chat/);
+  }
+});
 
 test("the blog exposes current metadata without activating the theme in static HTML", () => {
   const root = html.match(/<html\b[^>]*>/)[0];
@@ -23,7 +31,8 @@ test("a theme is active only inside its published window", async t => {
 });
 
 test("a disabled publication never loads its stylesheet", () => {
-  assert.doesNotMatch(buildSite([{ ...entry, disabled: true }]), /redesign\.css/);
+  const [disabled] = buildSite([{ ...entry, disabled: true }]);
+  assert.doesNotMatch(disabled, /redesign\.css/);
 });
 
 test("an open tab drops the theme at expiry", async t => {
