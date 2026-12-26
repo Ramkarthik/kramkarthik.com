@@ -25,3 +25,11 @@ test("a theme is active only inside its published window", async t => {
 test("a disabled publication never loads its stylesheet", () => {
   assert.doesNotMatch(buildSite([{ ...entry, disabled: true }]), /redesign\.css/);
 });
+
+test("an open tab drops the theme at expiry", async t => {
+  const page = await openSite(t, html, { now: "2026-12-30T09:11:50Z" });
+  assert.equal(await page.locator("html[data-redesign]").count(), 1);
+  await page.clock.fastForward(10_000);
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
+});

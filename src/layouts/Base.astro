@@ -42,12 +42,18 @@ const {
             const root = document.documentElement;
             const published = Date.parse(root.dataset.redesignPublishedAt);
             const expires = Date.parse(root.dataset.redesignExpiresAt);
-            const now = Date.now();
-            if (root.dataset.redesignId && published <= now && now < expires &&
-                expires - published <= 86_400_000) {
-              root.setAttribute("data-redesign", "");
-              document.getElementById("redesign-css").media = "all";
+            const stylesheet = document.getElementById("redesign-css");
+            let timer;
+            function refresh() {
+              clearTimeout(timer);
+              const now = Date.now();
+              const active = !!root.dataset.redesignId && published <= now &&
+                now < expires && expires - published <= 86_400_000;
+              root.toggleAttribute("data-redesign", active);
+              stylesheet.media = active ? "all" : "not all";
+              if (active) timer = setTimeout(refresh, expires - now);
             }
+            refresh();
           })();
         </script>
       </>
