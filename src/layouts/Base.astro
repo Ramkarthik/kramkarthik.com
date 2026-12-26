@@ -44,12 +44,19 @@ const {
             const published = Date.parse(root.dataset.redesignPublishedAt);
             const expires = Date.parse(root.dataset.redesignExpiresAt);
             const stylesheet = document.getElementById("redesign-css");
+            const key = "redesign:original";
+            const id = root.dataset.redesignId;
             let original = false;
+            try {
+              original = localStorage.getItem(key) === id;
+            } catch {
+              // Blocked storage still allows switching within this tab.
+            }
             let timer;
             function refresh() {
               clearTimeout(timer);
               const now = Date.now();
-              const active = !!root.dataset.redesignId && published <= now &&
+              const active = !!id && published <= now &&
                 now < expires && expires - published <= 86_400_000;
               root.toggleAttribute("data-redesign", active && !original);
               root.toggleAttribute("data-redesign-available", active);
@@ -60,6 +67,12 @@ const {
             document.addEventListener("redesign-toggle", () => {
               original = !original;
               refresh();
+              try {
+                if (original) localStorage.setItem(key, id);
+                else localStorage.removeItem(key);
+              } catch {
+                // Keep the in-memory preference.
+              }
             });
             document.addEventListener("visibilitychange", () => {
               if (!document.hidden) refresh();

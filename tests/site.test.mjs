@@ -50,6 +50,26 @@ test("the keyboard switches both ways and preserves focus", async t => {
   assert(await button.isVisible());
 });
 
+test("the original preference survives reload until switched back", async t => {
+  const page = await openSite(t, html);
+  await page.getByRole("button", { name: "View original" }).click();
+  await page.reload();
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  await page.getByRole("button", { name: "View redesign" }).click();
+  await page.reload();
+  assert.equal(await page.locator("html[data-redesign]").count(), 1);
+});
+
+test("blocked storage still allows a local switch", async t => {
+  const page = await openSite(t, html);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("denied"); } });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "View original" }).click();
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+});
+
 test("the blog exposes current metadata without activating the theme in static HTML", () => {
   const root = html.match(/<html\b[^>]*>/)[0];
   assert.match(root, /data-redesign-id="2026-12-29-01"/);

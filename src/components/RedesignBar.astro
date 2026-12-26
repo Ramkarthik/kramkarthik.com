@@ -21,11 +21,15 @@ const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandl
 <script is:inline>
   (() => {
     const button = document.querySelector("redesign-bar button");
-    button.addEventListener("click", () => {
-      document.dispatchEvent(new Event("redesign-toggle"));
+    function updateLabel() {
       button.textContent = document.documentElement.hasAttribute("data-redesign")
         ? "View original"
         : "View redesign";
+    }
+    updateLabel();
+    button.addEventListener("click", () => {
+      document.dispatchEvent(new Event("redesign-toggle"));
+      updateLabel();
     });
   })();
 </script>
