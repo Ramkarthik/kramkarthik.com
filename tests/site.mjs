@@ -2,6 +2,25 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { chromium } from "playwright";
+
+export async function openSite(t, html, { now = "2026-12-29T12:00:00Z", css = "" } = {}) {
+  const browser = await chromium.launch({ chromiumSandbox: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.clock.install({ time: new Date(now) });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== "https://blog.test") return route.abort();
+    if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
+    if (url.pathname === "/css/redesign.css") {
+      return route.fulfill({ contentType: "text/css", body: css });
+    }
+    return route.abort();
+  });
+  await page.goto("https://blog.test/");
+  return page;
+}
 
 // Exercise the real layout without modifying the working tree or published history.
 export function buildSite(history, css = "") {

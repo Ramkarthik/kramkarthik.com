@@ -16,6 +16,7 @@ const {
 <html
   lang="en"
   data-redesign-id={design?.id}
+  data-redesign-published-at={design?.publishedAt}
   data-redesign-expires-at={design?.expiresAt}
 >
   <head>
@@ -33,7 +34,24 @@ const {
     />
     <link rel="stylesheet" href="/css/style.css" type="text/css" />
     <link rel="stylesheet" href="/css/prism.css" type="text/css" />
-    <link rel="stylesheet" href={redesignStylesheet(design?.id)} type="text/css" />
+    {design?.disabled === false && (
+      <>
+        <link id="redesign-css" rel="stylesheet" href={redesignStylesheet(design.id)} media="not all" />
+        <script is:inline>
+          (() => {
+            const root = document.documentElement;
+            const published = Date.parse(root.dataset.redesignPublishedAt);
+            const expires = Date.parse(root.dataset.redesignExpiresAt);
+            const now = Date.now();
+            if (root.dataset.redesignId && published <= now && now < expires &&
+                expires - published <= 86_400_000) {
+              root.setAttribute("data-redesign", "");
+              document.getElementById("redesign-css").media = "all";
+            }
+          })();
+        </script>
+      </>
+    )}
     <Head props={{ title, description, image }} />
     <link
       rel="alternate"
