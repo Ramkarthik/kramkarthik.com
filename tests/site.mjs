@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 
+export const policy = readFileSync("public/_headers", "utf8")
+  .match(/^  Content-Security-Policy: (.+)$/m)[1];
+
 export async function openSite(t, html, {
   now = "2026-12-29T12:00:00Z", css = "", javaScriptEnabled = true,
 } = {}) {
@@ -14,7 +17,9 @@ export async function openSite(t, html, {
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin !== "https://blog.test") return route.abort();
-    if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
+    if (url.pathname === "/") return route.fulfill({
+      contentType: "text/html", body: html, headers: { "Content-Security-Policy": policy },
+    });
     if (url.pathname === "/css/redesign.css") {
       return route.fulfill({ contentType: "text/css", body: css });
     }

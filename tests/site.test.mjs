@@ -12,6 +12,24 @@ test("standalone utilities contain no theme links, flags or controls", () => {
   }
 });
 
+test("the browser rejects third-party styles, images and fonts", async t => {
+  const page = await openSite(t, html);
+  await page.evaluate(() => {
+    window.blocked = [];
+    document.addEventListener("securitypolicyviolation", event => {
+      if (event.blockedURI.includes("untrusted.test")) window.blocked.push(event.effectiveDirective);
+    });
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://untrusted.test/test.css";
+    document.head.append(link);
+    new Image().src = "https://untrusted.test/test.png";
+    new FontFace("blocked", "url(https://untrusted.test/font.woff2)").load().catch(() => {});
+  });
+  await page.waitForFunction(() => window.blocked.length >= 3, null, { timeout: 3000 });
+  assert.deepEqual(await page.evaluate(() => window.blocked.sort()), ["font-src", "img-src", "style-src-elem"]);
+});
+
 test("historical text stays out of the page and current text cannot inject markup", async t => {
   const payload = '"><img id="injected" src="x" onerror="window.injected=true">';
   const previous = {

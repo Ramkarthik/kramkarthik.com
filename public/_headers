@@ -1,0 +1,6 @@
+/*
+  Content-Security-Policy: img-src 'self' data: https://assets.kramkarthik.com; font-src https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
+
+# Local Markdown documents can reference images on arbitrary hosts.
+/utils/markdown-viewer*
+  ! Content-Security-Policy
