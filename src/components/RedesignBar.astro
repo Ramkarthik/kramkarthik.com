@@ -8,7 +8,47 @@ const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandl
   : undefined;
 ---
 
-<redesign-bar>
+<redesign-bar hidden>
+  <template>
+    <style is:inline>
+      :host {
+        all: initial !important;
+        display: block !important;
+        direction: ltr !important;
+        unicode-bidi: isolate !important;
+        color-scheme: light !important;
+        margin-top: 48px !important;
+      }
+
+      :host([hidden]), :host::before, :host::after {
+        display: none !important;
+      }
+
+      aside {
+        padding: 12px 16px;
+        background: #efecec;
+        color: #1f1e1e;
+        font: 14px/1.6 "IBM Plex Mono", monospace;
+        overflow-wrap: anywhere;
+      }
+
+      button, a {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0.25em 0;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+      }
+
+      :focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+    </style>
+  </template>
   <aside aria-label="Visitor redesign">
     Today’s design by <bdi>{name}</bdi>{handle && (
       <span> (<a href={`https://x.com/${handle}`} rel="noreferrer noopener">@{handle}</a>)</span>
@@ -19,48 +59,22 @@ const handle = typeof xHandle === "string" && /^[a-zA-Z0-9_]{1,15}$/.test(xHandl
 </redesign-bar>
 
 <script is:inline>
-  (() => {
-    const button = document.querySelector("redesign-bar button");
-    function updateLabel() {
-      button.textContent = document.documentElement.hasAttribute("data-redesign")
-        ? "View original"
-        : "View redesign";
+  customElements.define("redesign-bar", class extends HTMLElement {
+    connectedCallback() {
+      if (this.shadowRoot) return;
+      const shadow = this.attachShadow({ mode: "open" });
+      shadow.append(this.querySelector("template").content, this.querySelector("aside"));
+      const button = shadow.querySelector("button");
+      const update = () => {
+        const root = document.documentElement;
+        this.hidden = !root.hasAttribute("data-redesign-available");
+        button.textContent = root.hasAttribute("data-redesign")
+          ? "View original"
+          : "View redesign";
+      };
+      button.addEventListener("click", () => document.dispatchEvent(new Event("redesign-toggle")));
+      document.addEventListener("redesign-change", update);
+      update();
     }
-    updateLabel();
-    button.addEventListener("click", () => {
-      document.dispatchEvent(new Event("redesign-toggle"));
-      updateLabel();
-    });
-  })();
+  });
 </script>
-
-<style>
-  button {
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: 0;
-    padding: 0.25em;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  button:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-
-  redesign-bar {
-    display: none;
-  }
-
-  :global(html[data-redesign-available]) redesign-bar {
-    display: block;
-    margin-top: 3rem;
-    padding: 1rem;
-    background: #efecec;
-    color: #1f1e1e;
-    font: 14px/1.6 "IBM Plex Mono", monospace;
-    overflow-wrap: anywhere;
-  }
-</style>

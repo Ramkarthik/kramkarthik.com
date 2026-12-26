@@ -50,6 +50,22 @@ test("the keyboard switches both ways and preserves focus", async t => {
   assert(await button.isVisible());
 });
 
+test("hostile theme styles cannot hide or recolor the shadow controls", async t => {
+  const page = await openSite(t, html, { css: `
+    html[data-redesign] main { color: red }
+    html[data-redesign] redesign-bar { display: none !important; opacity: 0 !important }
+    html[data-redesign] button { color: red !important }
+  ` });
+  const color = el => getComputedStyle(el).color;
+  assert.equal(await page.locator("main").evaluate(color), "rgb(255, 0, 0)");
+  const button = page.getByRole("button", { name: "View original" });
+  assert(await button.isVisible());
+  assert.equal(await page.locator("redesign-bar").evaluate(el => getComputedStyle(el).opacity), "1");
+  assert.equal(await button.evaluate(color), "rgb(31, 30, 30)");
+  await button.click();
+  assert(await page.getByRole("button", { name: "View redesign" }).isVisible());
+});
+
 test("the original preference survives reload until switched back", async t => {
   const page = await openSite(t, html);
   await page.getByRole("button", { name: "View original" }).click();

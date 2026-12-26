@@ -61,6 +61,7 @@ const {
               root.toggleAttribute("data-redesign", active && !original);
               root.toggleAttribute("data-redesign-available", active);
               stylesheet.media = active && !original ? "all" : "not all";
+              document.dispatchEvent(new Event("redesign-change"));
               if (active) timer = setTimeout(refresh, expires - now);
             }
             refresh();
