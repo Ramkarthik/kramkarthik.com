@@ -33,3 +33,11 @@ test("an open tab drops the theme at expiry", async t => {
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
   assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
 });
+
+test("returning to a suspended tab checks the clock before the timer fires", async t => {
+  const page = await openSite(t, html);
+  await page.clock.setFixedTime(new Date(entry.expiresAt));
+  assert.equal(await page.locator("html[data-redesign]").count(), 1);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+});
