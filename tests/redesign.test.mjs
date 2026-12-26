@@ -8,6 +8,15 @@ test("only the last publication selects the stylesheet and empty history is safe
   assert.equal(latestRedesign([{ id: "2026-12-28-01" }, current]), current);
 });
 
+test("same-day publications have independent versions and cannot reuse an ID", () => {
+  const first = { id: "2026-12-29-01" };
+  const second = { id: "2026-12-29-02" };
+  const latest = latestRedesign([first, second]);
+  assert.equal(latest, second);
+  assert.notEqual(redesignStylesheet(first.id), redesignStylesheet(latest.id));
+  assert.throws(() => latestRedesign([first, second, first]), /unique ID/);
+});
+
 test("stylesheet versions stay in a single query parameter on the local CSS path", () => {
   assert.equal(redesignStylesheet(), "/css/redesign.css");
   assert.equal(redesignStylesheet("2026-12-29-01"), "/css/redesign.css?v=2026-12-29-01");
