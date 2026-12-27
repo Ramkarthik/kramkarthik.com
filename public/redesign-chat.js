@@ -230,6 +230,17 @@ customElements.define("redesign-chat", class extends HTMLElement {
         }
         if (job.stage === "live" && typeof job.designId === "string" && /^[\w-]{1,64}$/.test(job.designId)) {
           notice.textContent = "Your design is live!";
+          const links = get("links");
+          links.hidden = false;
+          function link(label, href) {
+            const a = document.createElement("a");
+            a.href = href;
+            a.textContent = label;
+            a.rel = "noopener noreferrer";
+            return a;
+          }
+          const gallery = "https://redesign.kramkarthik.com/designs/" + job.designId;
+          links.replaceChildren(link("Open blog","https://kramkarthik.com/"), " · ", link("Gallery entry",gallery));
         }
         if (failure) notice.textContent = failure;
         if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;

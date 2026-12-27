@@ -141,3 +141,7 @@ test("result accepts an approved same-service preview only",async t=>{
 test("result announces a confirmed publication",async t=>{
  const {p}=await send(t,statusStub("live",{designId:"abc"}));await p.getByText("Your design is live!").waitFor();
 });
+
+test("result links point to the blog and permanent entry",async t=>{
+ const {p}=await send(t,statusStub("live",{designId:"abc"}));assert.equal(await p.getByText("Gallery entry").getAttribute("href"),"https://redesign.kramkarthik.com/designs/abc");
+});
