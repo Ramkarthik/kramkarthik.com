@@ -123,3 +123,9 @@ test("only validated rounds and fixed failure messages appear",async t=>{
  const {p}=await send(t,statusStub("verifying",{round:2}));await p.getByText(/Round 2 of 3/).waitFor();
  const {p:failed}=await send(t,statusStub("failed",{message:"leak"}));await failed.getByText(/complete this design safely/).waitFor();assert.doesNotMatch(await failed.locator("#panel").innerText(),/leak/);
 });
+
+test("temporary status outage retries only the read request",async t=>{
+ let reads=0;
+ const {p,posts}=await send(t,page=>page.route("**/api/jobs/*",r=>++reads===1?r.abort():r.fulfill({json:{jobId:mockId,stage:"saving"},headers:cors})));
+ await p.getByText("Saving the design",{exact:true}).waitFor({timeout:5000});assert.equal(posts.length,1);assert.equal(reads,2);
+});

@@ -204,9 +204,15 @@ customElements.define("redesign-chat", class extends HTMLElement {
       if (!validJob(expected)) return;
       try {
         const response = await request("/jobs/" + expected);
+        if (response.status === 404) {
+          notice.textContent = "This job is no longer available.";
+          finish();
+          return;
+        }
         if (!response.ok) throw Error();
         const job = await response.json();
-        if (job.jobId !== expected || jobId !== expected) return;
+        if (jobId !== expected) return;
+        if (job.jobId !== expected) throw Error();
         progress(job.stage);
         if (stages.includes(job.stage) && [1,2,3].includes(job.round)) notice.append(" · Round " + job.round + " of 3");
         const failure = new Map([
@@ -230,6 +236,11 @@ customElements.define("redesign-chat", class extends HTMLElement {
       toggle(true);
       poll();
     } else jobId = undefined;
+    function finish() {
+      clearTimeout(timer);
+      jobId = undefined;
+      try { sessionStorage.removeItem(storageKey); } catch { /* No persisted job. */ }
+    }
     this.hidden = false;
   }
 });
