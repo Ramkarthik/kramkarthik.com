@@ -62,3 +62,9 @@ test("opening moves focus and Escape restores the launcher",async t=>{
  assert.equal(await focus(),"heading");await p.keyboard.press("Tab");assert.equal(await focus(),"close");
  await p.keyboard.press("Escape");assert.equal(await focus(),"launch");
 });
+
+test("panel fits narrow phones and reduced keyboard height",async t=>{
+ const p=await expand(t);await p.setViewportSize({width:320,height:420});
+ const box=await p.locator("#panel").boundingBox();assert.ok(box.x>=0&&box.x+box.width<=320&&box.height<=400);
+ await p.locator("#prompt").focus();await p.keyboard.press("Escape");assert.ok(await p.locator("#launch").isVisible());
+});

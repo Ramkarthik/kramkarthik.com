@@ -84,6 +84,16 @@ customElements.define("redesign-chat", class extends HTMLElement {
         toggle(false);
       }
     });
+    const resize = () => {
+      const viewport = window.visualViewport;
+      if (!viewport) return;
+      panel.style.setProperty("--chat-height", viewport.height + "px");
+      this.style.setProperty("--keyboard", Math.max(0, innerHeight - viewport.height - viewport.offsetTop) + "px");
+      if (!panel.hidden && root.activeElement?.matches("input,textarea")) root.activeElement.scrollIntoView({block:"nearest"});
+    };
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
+    resize();
     this.hidden = false;
   }
 });

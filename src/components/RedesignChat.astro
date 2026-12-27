@@ -26,6 +26,13 @@
       input, textarea { display:block; margin-top:5px; font:16px/1.35 "IBM Plex Mono",monospace; border:1px solid #bfbaba; background:#fff; border-radius:7px; padding:10px 11px; width:100%; resize:vertical; }
       ::placeholder { color:#726c6c; font-size:14px; }
       summary { display:list-item; cursor:pointer; padding:10px 0; text-decoration:underline; text-underline-offset:3px; }
+      #panel { overflow:auto; overscroll-behavior:contain; max-height:calc(var(--chat-height, 100dvh) - 108px); }
+      @media(max-width:520px), (max-height:560px) {
+        :host { right:10px !important; bottom:calc(var(--keyboard, 0px) + max(10px, env(safe-area-inset-bottom))) !important; }
+        #panel { width:min(390px, calc(100vw - 20px)); max-height:calc(min(100dvh, var(--chat-height, 100dvh)) - 32px - env(safe-area-inset-bottom)); padding:16px; margin:0; }
+        #launch[aria-expanded=true] { display:none; }
+        #close { height:44px; width:44px; }
+      }
     </style>
     <section id="panel" role="dialog" aria-labelledby="heading" hidden>
       <header><h2 id="heading" tabindex="-1">Redesign this site</h2><button type="button" id="close" aria-label="Close">×</button></header>
