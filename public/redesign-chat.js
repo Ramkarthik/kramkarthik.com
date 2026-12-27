@@ -8,6 +8,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
     const toggle = show => {
       launch.setAttribute("aria-expanded", String(show));
       panel.hidden = !show;
+      (show ? get("heading") : launch).focus({ preventScroll: true });
       if (!show) { code.value = ""; clearChallenge(); }
       else challenge();
     };
@@ -77,6 +78,12 @@ customElements.define("redesign-chat", class extends HTMLElement {
       });
       loading.then(render, fail);
     }
+    root.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !panel.hidden) {
+        event.preventDefault();
+        toggle(false);
+      }
+    });
     this.hidden = false;
   }
 });

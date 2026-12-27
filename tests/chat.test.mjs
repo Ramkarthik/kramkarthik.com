@@ -55,3 +55,10 @@ test("Turnstile expiry blocks submission and old challenges cannot revive the fo
  await p.locator("#close").click();await p.evaluate(()=>window.widget.callback("old"));
  assert.ok(await p.locator("#submit").isDisabled());
 });
+
+test("opening moves focus and Escape restores the launcher",async t=>{
+ const p=await expand(t);
+ const focus=()=>p.locator("redesign-chat").evaluate(e=>e.shadowRoot.activeElement?.id);
+ assert.equal(await focus(),"heading");await p.keyboard.press("Tab");assert.equal(await focus(),"close");
+ await p.keyboard.press("Escape");assert.equal(await focus(),"launch");
+});
