@@ -106,3 +106,9 @@ test("submits exactly once directly with the challenge and clears the override",
 });
 
 test("queued progress replaces the form",async t=>{const {p}=await send(t);assert.equal(await p.locator("#progress li").count(),8);assert.match(await p.locator("[aria-current]").innerText(),/Waiting to start/)});
+
+function statusStub(stage,extra={}){return page=>page.route("**/api/jobs/*",r=>r.fulfill({json:{jobId:mockId,stage,...extra},headers:cors}))}
+test("polls by opaque ID and marks the active step",async t=>{
+ const {p}=await send(t,statusStub("reviewing"));await p.getByText("Reviewing screenshots",{exact:true}).waitFor();
+ assert.match(await p.locator("[aria-current]").innerText(),/Reviewing/);
+});

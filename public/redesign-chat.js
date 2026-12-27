@@ -50,6 +50,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
         form.reset();
         form.hidden = true;
         progress("queued");
+        poll();
       } catch {
         form.hidden = true;
         notice.textContent = "We couldn’t confirm delivery. Reopen the panel to check availability.";
@@ -195,6 +196,22 @@ customElements.define("redesign-chat", class extends HTMLElement {
       }));
       notice.textContent = labels[index] || "";
       panel.scrollTop = 0;
+    }
+    let timer;
+    async function poll() {
+      const expected = jobId;
+      if (!validJob(expected)) return;
+      try {
+        const response = await request("/jobs/" + expected);
+        if (!response.ok) throw Error();
+        const job = await response.json();
+        if (job.jobId !== expected || jobId !== expected) return;
+        progress(job.stage);
+        if (!stages.includes(job.stage)) return;
+      } catch {
+        notice.textContent = "Reconnecting to your design…";
+      }
+      timer = setTimeout(poll, 2000);
     }
     this.hidden = false;
   }
