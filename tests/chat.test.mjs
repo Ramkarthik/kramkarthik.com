@@ -20,3 +20,6 @@ test("redesign launcher belongs on the homepage",async t=>{
  const page=await open(t);assert.ok(await page.getByRole("button",{name:"Redesign this site"}).isVisible());
  assert.match(readFileSync("src/pages/index.astro","utf8"),/<RedesignChat/);
 });
+
+async function expand(t,setup){const p=await open(t,setup);await p.locator("#launch").click();return p}
+test("panel opens and closes",async t=>{const p=await expand(t); assert.ok(await p.getByRole("dialog").isVisible());await p.locator("#close").click();assert.ok(await p.locator("#panel").isHidden())});
