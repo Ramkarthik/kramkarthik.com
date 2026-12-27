@@ -10,16 +10,52 @@ customElements.define("redesign-chat", class extends HTMLElement {
       panel.hidden = !show;
       (show ? get("heading") : launch).focus({ preventScroll: true });
       if (!show) { code.value = ""; clearChallenge(); }
-      else availability();
+      else if (!sending && !jobId) availability();
     };
     launch.onclick = () => toggle(panel.hidden);
     get("close").onclick = () => toggle(false);
     const form = get("form"), prompt = get("prompt");
-    form.onsubmit = event => {
+    let sending = false, jobId;
+    const validJob = value => typeof value === "string" && /^[A-Za-z0-9_-]{32}$/.test(value);
+    const errors = new Map(Object.entries({
+      INVALID_NAME:"Use a display name of 2 to 30 characters.",
+      INVALID_HANDLE:"Check your X handle.",
+      INVALID_PROMPT:"Use 10–500 characters without contact details or links.",
+      INVALID_CODE:"Check the access code.",
+      IP_LIMIT:"This network has used its attempts today.",
+      DAILY_LIMIT:"All redesign attempts have been used today.",
+      BUSY:"Someone is designing right now.", SLOT_USED:"Today’s design is live. Reopen the panel to check availability.",
+      TOO_MANY_REQUESTS:"Too many attempts. Try again later."
+    }));
+    form.onsubmit = async event => {
       event.preventDefault();
       const secretCode = override.open ? code.value : "";
       code.value = "";
-      if (code.required && !secretCode) override.open = true;
+      if (sending || jobId || !token || form.hidden) return;
+      if (code.required && !secretCode) { override.open = true; return; }
+      const name = get("name").value.trim(), xHandle = get("handle").value.trim();
+      const body = JSON.stringify({ name, xHandle, prompt:prompt.value.trim(), turnstileToken:token, ...(secretCode ? {secretCode} : {}) });
+      sending = true;
+      clearChallenge();
+      warning.textContent = "Sending your idea…";
+      try {
+        const response = await request("/redesigns", {method:"POST", headers:{"Content-Type":"application/json"}, body});
+        const result = await response.json();
+        if (response.status !== 202 || !validJob(result.jobId)) {
+          if (!panel.hidden) challenge();
+          notice.textContent = errors.get(result.error) || "Submission unavailable. Check your details and try again.";
+          return;
+        }
+        jobId = result.jobId;
+        form.reset();
+        form.hidden = true;
+        notice.textContent = "Your design is queued.";
+      } catch {
+        form.hidden = true;
+        notice.textContent = "We couldn’t confirm delivery. Reopen the panel to check availability.";
+      } finally {
+        sending = false;
+      }
     };
     prompt.oninput = () => {
       const length = [...prompt.value.normalize("NFC").trim()].length;

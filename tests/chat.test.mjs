@@ -87,3 +87,20 @@ test("used slot keeps a required code and safe gallery link",async t=>{const p=a
 test("daily and IP limits are distinct and cannot show the override",async t=>{for(const [status,text] of [["ip_limit","five"],["daily_limit","ten"]]){const p=await expand(t,page=>availabilityStub(page,{status}));assert.match(await p.locator("#notice").innerText(),new RegExp(text));assert.ok(await p.locator("summary").isHidden())}});
 
 test("disabled or unreachable stays closed",async t=>{for(const setup of [p=>availabilityStub(p,{status:"disabled"}),p=>p.route("**/api/availability",r=>r.abort())]){const p=await expand(t,setup);assert.match(await p.locator("#notice").innerText(),/temporarily unavailable/);assert.ok(await p.locator("form").isHidden())}});
+
+const mockId="j".repeat(32);
+const cors={"access-control-allow-origin":"https://blog.test"};
+async function send(t,setup=()=>{}) {
+ const posts=[];
+ const p=await expand(t,async page=>{
+ await widgetStub(page);await setup(page);
+ await page.route("**/api/redesigns",r=>{posts.push(r.request().postDataJSON());return r.fulfill({status:202,json:{jobId:mockId},headers:cors})});
+ });
+ await p.locator("#name").fill("Priya");await p.locator("#prompt").fill("A bright garden");
+ await p.locator("summary").click();await p.locator("#code").fill("test-only");
+ await p.locator("#submit").click();await p.locator("#form").waitFor({state:"hidden"});return {p,posts};
+}
+test("submits exactly once directly with the challenge and clears the override",async t=>{
+ const {p,posts}=await send(t);assert.deepEqual(posts,[{name:"Priya",prompt:"A bright garden",turnstileToken:"token",secretCode:"test-only",xHandle:""}]);
+ assert.equal(await p.locator("#code").inputValue(),"");
+});
