@@ -121,6 +121,8 @@ customElements.define("redesign-chat", class extends HTMLElement {
         allowCode(true);
         challenge();
       }
+      if (state.status === "ip_limit") notice.textContent = "This network has used its five attempts. Try again after midnight IST.";
+      if (state.status === "daily_limit") notice.textContent = "All ten attempts have been used today. Try again after midnight IST.";
       if (state.status === "available") {
         form.hidden = false;
         challenge();
