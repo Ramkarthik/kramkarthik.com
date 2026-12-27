@@ -49,7 +49,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
         jobId = result.jobId;
         form.reset();
         form.hidden = true;
-        notice.textContent = "Your design is queued.";
+        progress("queued");
       } catch {
         form.hidden = true;
         notice.textContent = "We couldn’t confirm delivery. Reopen the panel to check availability.";
@@ -178,6 +178,23 @@ customElements.define("redesign-chat", class extends HTMLElement {
       } catch {
         if (!panel.hidden && id === requestId) present({status:"disabled"});
       }
+    }
+    const stages = ["queued","moderating","generating","verifying","reviewing","saving","publishing","deploying"];
+    const labels = ["Waiting to start","Checking your request","Designing your theme","Checking readability","Reviewing screenshots","Saving the design","Publishing your design","Waiting for the site to go live"];
+    const list = get("progress");
+    function progress(stage) {
+      const index = stage === "live" ? labels.length : stages.indexOf(stage);
+      if (index < 0) return;
+      get("intro").hidden = true;
+      list.hidden = false;
+      list.replaceChildren(...labels.map((text,i) => {
+        const item = document.createElement("li");
+        item.textContent = (i < index ? "✓ " : i === index ? "● " : "○ ") + text;
+        if (index === i) item.setAttribute("aria-current","step");
+        return item;
+      }));
+      notice.textContent = labels[index] || "";
+      panel.scrollTop = 0;
     }
     this.hidden = false;
   }

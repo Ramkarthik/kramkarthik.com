@@ -104,3 +104,5 @@ test("submits exactly once directly with the challenge and clears the override",
  const {p,posts}=await send(t);assert.deepEqual(posts,[{name:"Priya",prompt:"A bright garden",turnstileToken:"token",secretCode:"test-only",xHandle:""}]);
  assert.equal(await p.locator("#code").inputValue(),"");
 });
+
+test("queued progress replaces the form",async t=>{const {p}=await send(t);assert.equal(await p.locator("#progress li").count(),8);assert.match(await p.locator("[aria-current]").innerText(),/Waiting to start/)});
