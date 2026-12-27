@@ -105,6 +105,10 @@ customElements.define("redesign-chat", class extends HTMLElement {
       notice.textContent = "";
       form.hidden = true;
       allowCode(false);
+      if (state.status === "busy") {
+        const name = typeof state.designerName === "string" && state.designerName.length <= 60 ? state.designerName : "";
+        notice.textContent = (name || "Someone") + " is designing right now. Check back soon.";
+      }
       if (state.status === "available") {
         form.hidden = false;
         challenge();

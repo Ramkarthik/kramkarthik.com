@@ -79,3 +79,5 @@ test("availability is fetched only on open",async t=>{
 });
 
 test("available state keeps code optional",async t=>{const p=await expand(t);assert.ok(await p.locator("form").isVisible());assert.ok(!await p.locator("#code").evaluate(e=>e.required))});
+
+test("busy name is plain text and the form stays closed",async t=>{const p=await expand(t,page=>availabilityStub(page,{status:"busy",designerName:"<img>"}));assert.equal(await p.locator("#notice img").count(),0);assert.match(await p.locator("#notice").innerText(),/<img>/);assert.ok(await p.locator("#form").isHidden())});
