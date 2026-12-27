@@ -10,7 +10,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
       panel.hidden = !show;
       (show ? get("heading") : launch).focus({ preventScroll: true });
       if (!show) { code.value = ""; clearChallenge(); }
-      else challenge();
+      else availability();
     };
     launch.onclick = () => toggle(panel.hidden);
     get("close").onclick = () => toggle(false);
@@ -94,6 +94,30 @@ customElements.define("redesign-chat", class extends HTMLElement {
     window.visualViewport?.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("scroll", resize);
     resize();
+    const api = "https://redesign.kramkarthik.com/api";
+    const notice = get("notice");
+    const request = (path, options = {}) => fetch(api + path, {
+      ...options, credentials:"omit", redirect:"error", cache:"no-store", referrerPolicy:"no-referrer",
+      signal:AbortSignal.timeout(10000)
+    });
+    let requestId = 0;
+    function present(state) {
+      notice.textContent = "";
+      if (state.status === "available") challenge();
+    }
+    async function availability() {
+      const id = ++requestId;
+      clearChallenge();
+      notice.textContent = "Checking today’s opening…";
+      try {
+        const response = await request("/availability");
+        if (!response.ok) throw Error();
+        const state = await response.json();
+        if (!panel.hidden && id === requestId) present(state);
+      } catch {
+        if (!panel.hidden && id === requestId) present({status:"disabled"});
+      }
+    }
     this.hidden = false;
   }
 });

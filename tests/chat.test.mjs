@@ -13,6 +13,7 @@ async function open(t,setup){
  if(url.origin!=="https://blog.test")return route.abort();
  return url.pathname==="/"?route.fulfill({contentType:"text/html; charset=utf-8",body:markup}):route.fulfill({path:"public/redesign-chat.js",contentType:"text/javascript"});
  });
+ await availabilityStub(page,{status:"available"});
  await setup?.(page);await page.goto("https://blog.test/");
  return page;
 }
@@ -21,7 +22,7 @@ test("redesign launcher belongs on the homepage",async t=>{
  assert.match(readFileSync("src/pages/index.astro","utf8"),/<RedesignChat/);
 });
 
-async function expand(t,setup){const p=await open(t,setup);await p.locator("#launch").click();return p}
+async function expand(t,setup){const p=await open(t,setup);await p.locator("#launch").click();await p.waitForFunction(()=>!document.querySelector("redesign-chat").shadowRoot.getElementById("notice").textContent.startsWith("Checking today"));return p}
 test("panel opens and closes",async t=>{const p=await expand(t); assert.ok(await p.getByRole("dialog").isVisible());await p.locator("#close").click();assert.ok(await p.locator("#panel").isHidden())});
 
 test("matches the serif and monospace reading site",async t=>{const p=await expand(t);assert.match(await p.locator("h2").evaluate(e=>getComputedStyle(e).fontFamily),/Newsreader/)});
@@ -67,4 +68,12 @@ test("panel fits narrow phones and reduced keyboard height",async t=>{
  const p=await expand(t);await p.setViewportSize({width:320,height:420});
  const box=await p.locator("#panel").boundingBox();assert.ok(box.x>=0&&box.x+box.width<=320&&box.height<=400);
  await p.locator("#prompt").focus();await p.keyboard.press("Escape");assert.ok(await p.locator("#launch").isVisible());
+});
+
+async function availabilityStub(page,state) {
+ await page.route("**/api/availability",r=>r.fulfill({json:state,headers:{"access-control-allow-origin":"https://blog.test"}}));
+}
+test("availability is fetched only on open",async t=>{
+ let count=0;const p=await open(t,page=>page.on("request",r=>{if(r.url().endsWith("/availability"))count++}));
+ assert.equal(count,0);await Promise.all([p.waitForResponse("**/api/availability"),p.locator("#launch").click()]);assert.equal(count,1);
 });
