@@ -109,6 +109,18 @@ customElements.define("redesign-chat", class extends HTMLElement {
         const name = typeof state.designerName === "string" && state.designerName.length <= 60 ? state.designerName : "";
         notice.textContent = (name || "Someone") + " is designing right now. Check back soon.";
       }
+      if (state.status === "used") {
+        const link = document.createElement("a");
+        const id = state.designId;
+        link.href = "https://redesign.kramkarthik.com/" + (/^[A-Za-z0-9_-]{1,64}$/.test(id || "") ? "designs/" + id : "");
+        link.textContent = "View today’s design in the gallery";
+        const reset = new Date(state.resetAt);
+        const when = Number.isFinite(+reset) ? reset.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}) : "midnight IST";
+        notice.append(link, ". The next opening is " + when + ".");
+        form.hidden = false;
+        allowCode(true);
+        challenge();
+      }
       if (state.status === "available") {
         form.hidden = false;
         challenge();
