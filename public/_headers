@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: img-src 'self' data: https://assets.kramkarthik.com; font-src https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
+  Content-Security-Policy: img-src 'self' data: https://assets.kramkarthik.com https://redesign.kramkarthik.com/api/shots/; font-src https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
 
 # Standalone tools do not load themes. Local Markdown can reference external images.
 /utils/*

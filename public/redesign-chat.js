@@ -221,6 +221,13 @@ customElements.define("redesign-chat", class extends HTMLElement {
           ["cancelled","This design was cancelled."],
           ["unconfirmed","We’re still checking the deployment."]
         ]).get(job.stage);
+        if (["saving","publishing","deploying","live"].includes(job.stage) &&
+            typeof job.screenshot === "string" && /^\/api\/shots\/[A-Za-z0-9_-]{1,64}\/home-desktop\.png$/.test(job.screenshot)) {
+          const preview = get("preview");
+          preview.onload = () => { preview.hidden = false; };
+          preview.onerror = () => { preview.hidden = true; };
+          preview.src = "https://redesign.kramkarthik.com" + job.screenshot;
+        }
         if (failure) notice.textContent = failure;
         if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;
       } catch {

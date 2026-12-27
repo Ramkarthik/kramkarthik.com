@@ -129,3 +129,11 @@ test("temporary status outage retries only the read request",async t=>{
  const {p,posts}=await send(t,page=>page.route("**/api/jobs/*",r=>++reads===1?r.abort():r.fulfill({json:{jobId:mockId,stage:"saving"},headers:cors})));
  await p.getByText("Saving the design",{exact:true}).waitFor({timeout:5000});assert.equal(posts.length,1);assert.equal(reads,2);
 });
+
+test("result accepts an approved same-service preview only",async t=>{
+ const {p}=await send(t,statusStub("saving",{screenshot:"/api/shots/safe/home-desktop.png"}));
+ await p.waitForFunction(()=>document.querySelector("redesign-chat").shadowRoot.querySelector("#preview").src);
+ assert.equal(await p.locator("#preview").getAttribute("src"),"https://redesign.kramkarthik.com/api/shots/safe/home-desktop.png");
+ const {p:other}=await send(t,statusStub("saving",{screenshot:"https://other.test/image"}));
+ assert.equal(await other.locator("#preview").getAttribute("src"),null);
+});
