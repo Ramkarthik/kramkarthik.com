@@ -2,6 +2,23 @@
   <template>
     <style is:inline>
       :host { position:fixed; right:24px; bottom:24px; z-index:1000; }
+      * { box-sizing:border-box; }
+      [hidden] { display:none !important; }
+      button, input, textarea { font:inherit; color:inherit; }
+      button { cursor:pointer; background:transparent; border:none; padding:0; }
+      :focus-visible { outline:3px solid #2473ac; outline-offset:3px; }
+      #launch, #submit { background:#1f1e1e; color:white; border-radius:24px; min-height:46px; padding:0 19px; display:flex; align-items:center; justify-content:center; gap:10px; font:500 13px "IBM Plex Mono",monospace; }
+      #launch { margin-left:auto; box-shadow:0 4px 16px #201d1d22; }
+      #launch svg { color:#f2c14e; }
+      #launch:hover, #submit:hover { background:#383434; }
+      #panel { background:#f8f6f6; color:#2a2828; border:1px solid #d7d2d2; padding:22px; border-radius:16px; margin:0 0 12px; width:390px; box-shadow:0 12px 48px #201d1d24; font:18px/1.42 Newsreader,Georgia,serif; }
+      header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      h2 { margin:0; font-size:26px; font-weight:500; letter-spacing:-.02em; }
+      #close { width:36px; height:36px; font:24px/1 monospace; border-radius:50%; background:#efecec; }
+      p { margin:12px 0; }
+      a { color:inherit; text-underline-offset:3px; text-decoration-color:#4b9ce2; }
+      #submit { width:100%; margin-top:14px; }
+      #submit:disabled { cursor:default; background:#6a6767; }
     </style>
     <section id="panel" role="dialog" aria-labelledby="heading" hidden>
       <header><h2 id="heading">Redesign this site</h2><button type="button" id="close" aria-label="Close">×</button></header>

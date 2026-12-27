@@ -23,3 +23,5 @@ test("redesign launcher belongs on the homepage",async t=>{
 
 async function expand(t,setup){const p=await open(t,setup);await p.locator("#launch").click();return p}
 test("panel opens and closes",async t=>{const p=await expand(t); assert.ok(await p.getByRole("dialog").isVisible());await p.locator("#close").click();assert.ok(await p.locator("#panel").isHidden())});
+
+test("matches the serif and monospace reading site",async t=>{const p=await expand(t);assert.match(await p.locator("h2").evaluate(e=>getComputedStyle(e).fontFamily),/Newsreader/)});
