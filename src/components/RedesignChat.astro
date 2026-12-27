@@ -1,7 +1,8 @@
 <redesign-chat hidden>
   <template>
     <style is:inline>
-      :host { position:fixed; right:24px; bottom:24px; z-index:1000; }
+      :host { all:initial !important; direction:ltr !important; unicode-bidi:isolate !important; position:fixed !important; right:24px !important; bottom:24px !important; z-index:1000 !important; color-scheme:light !important; }
+      :host([hidden]), :host::before, :host::after { display:none !important; }
       * { box-sizing:border-box; }
       [hidden] { display:none !important; }
       button, input, textarea { font:inherit; color:inherit; }
