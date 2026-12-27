@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import {test,before,after} from "node:test";
+import {readFileSync} from "node:fs";
+import {chromium} from "playwright";
+let browser;
+before(async()=>{browser=await chromium.launch({chromiumSandbox:true})});
+after(async()=>browser?.close());
+async function open(t,setup){
+ const page=await browser.newPage(); t.after(()=>page.close());page.setDefaultTimeout(1800);
+ const markup=readFileSync("src/components/RedesignChat.astro","utf8");
+ await page.route("**/*",route=>{
+ const url=new URL(route.request().url());
+ if(url.origin!=="https://blog.test")return route.abort();
+ return url.pathname==="/"?route.fulfill({contentType:"text/html",body:markup}):route.fulfill({path:"public/redesign-chat.js",contentType:"text/javascript"});
+ });
+ await setup?.(page);await page.goto("https://blog.test/");
+ return page;
+}
+test("redesign launcher belongs on the homepage",async t=>{
+ const page=await open(t);assert.ok(await page.getByRole("button",{name:"Redesign this site"}).isVisible());
+ assert.match(readFileSync("src/pages/index.astro","utf8"),/<RedesignChat/);
+});

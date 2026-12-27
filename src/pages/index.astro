@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import RedesignChat from "@/components/RedesignChat.astro";
 import Base from "@/layouts/Base.astro";
 import PostList from "@/layouts/PostList.astro";
 import SocialLinks from "@/components/SocialLinks.astro";
@@ -95,6 +96,7 @@ const leadTime = lead && readingTime(lead.body).minutes;
       rel="noopener noreferrer">email</a
     >.
   </p>
+  <RedesignChat />
 </Base>
 
 <style>
