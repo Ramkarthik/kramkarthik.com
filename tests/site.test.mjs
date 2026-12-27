@@ -221,3 +221,15 @@ test("11.05 a reader can follow the featured post without JavaScript", async t =
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
   assert(await page.locator("nav a").first().isVisible());
 });
+
+test("11.06 original preference survives navigation and cannot reactivate an expired theme", async t => {
+  const page = await openSite(t, html);
+  await page.getByRole("button", { name: "View original" }).click();
+  await page.reload();
+  assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
+  await page.clock.setFixedTime(new Date(entry.expiresAt));
+  await page.reload();
+  assert.equal(await page.locator("html[data-redesign-available]").count(), 0);
+  assert.equal(await page.locator("redesign-bar").isVisible(), false);
+  assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
+});
