@@ -11,7 +11,7 @@ async function open(t,setup){
  await page.route("**/*",route=>{
  const url=new URL(route.request().url());
  if(url.origin!=="https://blog.test")return route.abort();
- return url.pathname==="/"?route.fulfill({contentType:"text/html",body:markup}):route.fulfill({path:"public/redesign-chat.js",contentType:"text/javascript"});
+ return url.pathname==="/"?route.fulfill({contentType:"text/html; charset=utf-8",body:markup}):route.fulfill({path:"public/redesign-chat.js",contentType:"text/javascript"});
  });
  await setup?.(page);await page.goto("https://blog.test/");
  return page;
@@ -41,3 +41,17 @@ test("access code stays masked and is cleared on collapse",async t=>{const p=awa
 test("code entry can be reached with keyboard",async t=>{const p=await expand(t);await p.locator("summary").press("Enter");assert.ok(await p.getByLabel("Access code").isVisible())});
 
 test("submission clears code synchronously",async t=>{const p=await expand(t);await p.locator("summary").click();await p.locator("#code").fill("private");await p.locator("form").dispatchEvent("submit");assert.equal(await p.locator("#code").inputValue(),"")});
+
+async function widgetStub(p){
+ await p.addInitScript(()=>{window.turnstile={render:(_el,config)=>{window.widget=config;config.callback("token");return "id"},remove(){}}});
+}
+test("Turnstile expiry blocks submission and old challenges cannot revive the form",async t=>{
+ const p=await expand(t,widgetStub);
+ await p.waitForFunction(()=>window.widget);
+ assert.equal(await p.evaluate(()=>window.widget.action),"redesign");
+ assert.ok(await p.locator("#submit").isEnabled());
+ await p.evaluate(()=>window.widget["expired-callback"]());
+ assert.ok(await p.locator("#submit").isDisabled());
+ await p.locator("#close").click();await p.evaluate(()=>window.widget.callback("old"));
+ assert.ok(await p.locator("#submit").isDisabled());
+});

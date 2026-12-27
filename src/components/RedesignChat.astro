@@ -12,7 +12,7 @@
       #launch { margin-left:auto; box-shadow:0 4px 16px #201d1d22; }
       #launch svg { color:#f2c14e; }
       #launch:hover, #submit:hover { background:#383434; }
-      #panel { background:#f8f6f6; color:#2a2828; border:1px solid #d7d2d2; padding:22px; border-radius:16px; margin:0 0 12px; width:390px; box-shadow:0 12px 48px #201d1d24; font:18px/1.42 Newsreader,Georgia,serif; }
+      #panel { max-height:calc(100dvh - 108px); overflow:auto; background:#f8f6f6; color:#2a2828; border:1px solid #d7d2d2; padding:22px; border-radius:16px; margin:0 0 12px; width:390px; box-shadow:0 12px 48px #201d1d24; font:18px/1.42 Newsreader,Georgia,serif; }
       header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
       h2 { margin:0; font-size:26px; font-weight:500; letter-spacing:-.02em; }
       #close { width:36px; height:36px; font:24px/1 monospace; border-radius:50%; background:#efecec; }
@@ -39,6 +39,8 @@
           <label>Access code<input id="code" type="password" autocomplete="new-password" maxlength="128" spellcheck="false" /></label>
         </details>
         <p class="small">If published, your name, handle and idea will be public and stay in Git history permanently. Leave out private details.</p>
+        <div id="challenge"></div>
+        <p id="warning" role="alert" class="small"></p>
         <button id="submit" type="submit" disabled>Submit design</button>
       </form>
     </section>

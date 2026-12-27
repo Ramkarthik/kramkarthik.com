@@ -8,7 +8,8 @@ customElements.define("redesign-chat", class extends HTMLElement {
     const toggle = show => {
       launch.setAttribute("aria-expanded", String(show));
       panel.hidden = !show;
-      if (!show) code.value = "";
+      if (!show) { code.value = ""; clearChallenge(); }
+      else challenge();
     };
     launch.onclick = () => toggle(panel.hidden);
     get("close").onclick = () => toggle(false);
@@ -32,6 +33,50 @@ customElements.define("redesign-chat", class extends HTMLElement {
       if (used) override.open = true;
     };
     allowCode(false);
+    const submit = get("submit"), warning = get("warning");
+    let token = "", widget, loading, generation = 0;
+    function clearChallenge() {
+      generation++;
+      token = "";
+      submit.disabled = true;
+      if (widget !== undefined) window.turnstile?.remove(widget);
+      widget = undefined;
+    }
+    function challenge() {
+      clearChallenge();
+      const current = generation;
+      const fail = () => {
+        if (current !== generation) return;
+        token = "";
+        submit.disabled = true;
+        warning.textContent = "Verification expired or unavailable. Reopen the panel to try again.";
+      };
+      const render = () => {
+        if (current !== generation || panel.hidden) return;
+        try {
+          widget = window.turnstile.render(get("challenge"), {
+            sitekey: "0x4AAAAAAHDnL10hzpG_v4px", action: "redesign", theme: "light",
+            size: get("challenge").clientWidth < 300 ? "compact" : "flexible", "response-field": false,
+            callback: value => {
+              if (current !== generation) return;
+              token = value;
+              submit.disabled = !token;
+              warning.textContent = "";
+            },
+            "expired-callback": fail, "error-callback": fail, "timeout-callback": fail
+          });
+        } catch { fail(); }
+      };
+      if (window.turnstile) return render();
+      loading ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); loading = null; reject(); };
+        document.head.append(script);
+      });
+      loading.then(render, fail);
+    }
     this.hidden = false;
   }
 });
