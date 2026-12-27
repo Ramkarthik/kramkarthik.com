@@ -233,3 +233,13 @@ test("11.06 original preference survives navigation and cannot reactivate an exp
   assert.equal(await page.locator("redesign-bar").isVisible(), false);
   assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
 });
+
+test("11.21 an uninterrupted tab reverts after exactly one day", async t => {
+  const page = await openSite(t, html, { now: entry.publishedAt });
+  await page.clock.pauseAt(new Date(Date.parse(entry.publishedAt) + 60_000));
+  await page.clock.fastForward(86_339_999);
+  assert.equal(await page.locator("#redesign-css").getAttribute("media"), "all");
+  await page.clock.fastForward(1);
+  assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+});
