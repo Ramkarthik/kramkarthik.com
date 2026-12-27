@@ -18,6 +18,8 @@ customElements.define("redesign-chat", class extends HTMLElement {
       get("count").textContent = length + " / 500" + (length < 10 ? " · 10 characters minimum" : "");
       prompt.setCustomValidity(length >= 10 && length <= 500 ? "" : "Use 10 to 500 characters.");
     };
+    const code = get("code"), override = get("override");
+    override.ontoggle = () => { if (!override.open) code.value = ""; };
     this.hidden = false;
   }
 });

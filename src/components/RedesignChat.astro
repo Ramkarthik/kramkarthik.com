@@ -35,7 +35,9 @@
         <label>X handle <span>(optional)</span><input id="handle" placeholder="@handle" maxlength="16" autocapitalize="none" spellcheck="false" /></label>
         <label>Design idea<textarea id="prompt" aria-describedby="count" rows="3" required placeholder="Try a quiet, moss-green garden with warm paper and ink."></textarea></label>
         <span id="count">0 / 500 · 10 characters minimum</span>
-        <details id="override"><summary>Have a code?</summary></details>
+        <details id="override"><summary>Have a code?</summary>
+          <label>Access code<input id="code" type="password" autocomplete="new-password" maxlength="128" spellcheck="false" /></label>
+        </details>
         <p class="small">If published, your name, handle and idea will be public and stay in Git history permanently. Leave out private details.</p>
         <button id="submit" type="submit" disabled>Submit design</button>
       </form>
