@@ -11,6 +11,8 @@ customElements.define("redesign-chat", class extends HTMLElement {
     };
     launch.onclick = () => toggle(panel.hidden);
     get("close").onclick = () => toggle(false);
+    const form = get("form"), prompt = get("prompt");
+    form.onsubmit = event => event.preventDefault();
     this.hidden = false;
   }
 });

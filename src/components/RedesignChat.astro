@@ -20,10 +20,21 @@
       a { color:inherit; text-underline-offset:3px; text-decoration-color:#4b9ce2; }
       #submit { width:100%; margin-top:14px; }
       #submit:disabled { cursor:default; background:#6a6767; }
+      label, #count, .small, summary { display:block; font:13px/1.5 "IBM Plex Mono",monospace; }
+      label { margin:14px 0 4px; }
+      label span, #count, .small { color:#5f5b5b; }
+      input, textarea { display:block; margin-top:5px; font:16px/1.35 "IBM Plex Mono",monospace; border:1px solid #bfbaba; background:#fff; border-radius:7px; padding:10px 11px; width:100%; resize:vertical; }
+      ::placeholder { color:#726c6c; font-size:14px; }
     </style>
     <section id="panel" role="dialog" aria-labelledby="heading" hidden>
       <header><h2 id="heading">Redesign this site</h2><button type="button" id="close" aria-label="Close">×</button></header>
       <p id="intro">Give this blog a new look for up to 24 hours. One redesign goes live each day.</p>
+      <form id="form" autocomplete="off">
+        <label>Display name<input id="name" required autocomplete="off" placeholder="Your name" /></label>
+        <label>X handle <span>(optional)</span><input id="handle" placeholder="@handle" maxlength="16" autocapitalize="none" spellcheck="false" /></label>
+        <label>Design idea<textarea id="prompt" rows="3" required placeholder="Try a quiet, moss-green garden with warm paper and ink."></textarea></label>
+        <button id="submit" type="submit" disabled>Submit design</button>
+      </form>
     </section>
     <button type="button" id="launch" aria-expanded="false" aria-controls="panel">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 18l1-4L16 3l4 4L9 18l-5 1zM13 6l4 4M3 22h18"/></svg>
