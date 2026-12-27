@@ -29,3 +29,5 @@ test("matches the serif and monospace reading site",async t=>{const p=await expa
 test("theme declarations cannot restyle the controls",async t=>{const p=await expand(t);await p.addStyleTag({content:"button, h2, redesign-chat {color:red!important;position:absolute!important;font-size:1px!important}"});assert.equal(await p.locator("redesign-chat").evaluate(e=>getComputedStyle(e).position),"fixed");assert.equal(await p.locator("h2").evaluate(e=>getComputedStyle(e).fontSize),"26px")});
 
 test("form asks for a name, optional handle and prompt without native data submission",async t=>{const p=await expand(t);assert.ok(await p.getByLabel("Display name").isVisible());assert.equal(await p.locator("#handle").getAttribute("required"),null);assert.ok(await p.getByLabel("Design idea").isVisible());assert.equal(await p.locator("form [name]").count(),0)});
+
+test("counter counts trimmed Unicode characters",async t=>{const p=await expand(t);await p.locator("#prompt").fill(" 🌿".trim().repeat(10));assert.equal(await p.locator("#count").innerText(),"10 / 500")});

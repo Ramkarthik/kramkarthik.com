@@ -32,7 +32,8 @@
       <form id="form" autocomplete="off">
         <label>Display name<input id="name" required autocomplete="off" placeholder="Your name" /></label>
         <label>X handle <span>(optional)</span><input id="handle" placeholder="@handle" maxlength="16" autocapitalize="none" spellcheck="false" /></label>
-        <label>Design idea<textarea id="prompt" rows="3" required placeholder="Try a quiet, moss-green garden with warm paper and ink."></textarea></label>
+        <label>Design idea<textarea id="prompt" aria-describedby="count" rows="3" required placeholder="Try a quiet, moss-green garden with warm paper and ink."></textarea></label>
+        <span id="count">0 / 500 · 10 characters minimum</span>
         <button id="submit" type="submit" disabled>Submit design</button>
       </form>
     </section>

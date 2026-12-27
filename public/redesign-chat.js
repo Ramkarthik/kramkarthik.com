@@ -13,6 +13,11 @@ customElements.define("redesign-chat", class extends HTMLElement {
     get("close").onclick = () => toggle(false);
     const form = get("form"), prompt = get("prompt");
     form.onsubmit = event => event.preventDefault();
+    prompt.oninput = () => {
+      const length = [...prompt.value.normalize("NFC").trim()].length;
+      get("count").textContent = length + " / 500" + (length < 10 ? " · 10 characters minimum" : "");
+      prompt.setCustomValidity(length >= 10 && length <= 500 ? "" : "Use 10 to 500 characters.");
+    };
     this.hidden = false;
   }
 });
