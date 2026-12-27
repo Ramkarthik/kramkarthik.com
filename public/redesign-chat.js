@@ -208,7 +208,15 @@ customElements.define("redesign-chat", class extends HTMLElement {
         const job = await response.json();
         if (job.jobId !== expected || jobId !== expected) return;
         progress(job.stage);
-        if (!stages.includes(job.stage)) return;
+        if (stages.includes(job.stage) && [1,2,3].includes(job.round)) notice.append(" · Round " + job.round + " of 3");
+        const failure = new Map([
+          ["failed","We couldn’t complete this design safely."],
+          ["rejected","This request couldn’t be approved."],
+          ["cancelled","This design was cancelled."],
+          ["unconfirmed","We’re still checking the deployment."]
+        ]).get(job.stage);
+        if (failure) notice.textContent = failure;
+        if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;
       } catch {
         notice.textContent = "Reconnecting to your design…";
       }
