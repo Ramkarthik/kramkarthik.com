@@ -102,7 +102,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
     });
     let requestId = 0;
     function present(state) {
-      notice.textContent = "";
+      notice.textContent = "Redesigns are temporarily unavailable. Reopen this panel to try again.";
       form.hidden = true;
       allowCode(false);
       if (state.status === "busy") {
@@ -116,7 +116,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
         link.textContent = "View today’s design in the gallery";
         const reset = new Date(state.resetAt);
         const when = Number.isFinite(+reset) ? reset.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}) : "midnight IST";
-        notice.append(link, ". The next opening is " + when + ".");
+        notice.replaceChildren(link, ". The next opening is " + when + ".");
         form.hidden = false;
         allowCode(true);
         challenge();
@@ -124,6 +124,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
       if (state.status === "ip_limit") notice.textContent = "This network has used its five attempts. Try again after midnight IST.";
       if (state.status === "daily_limit") notice.textContent = "All ten attempts have been used today. Try again after midnight IST.";
       if (state.status === "available") {
+        notice.textContent = "";
         form.hidden = false;
         challenge();
       }

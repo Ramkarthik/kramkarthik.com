@@ -85,3 +85,5 @@ test("busy name is plain text and the form stays closed",async t=>{const p=await
 test("used slot keeps a required code and safe gallery link",async t=>{const p=await expand(t,page=>availabilityStub(page,{status:"used",designId:"2026-12-27-01"}));assert.ok(await p.locator("#code").isVisible());assert.ok(await p.locator("#code").evaluate(e=>e.required));assert.match(await p.locator("#notice a").getAttribute("href"),/designs\/2026-12-27-01$/)});
 
 test("daily and IP limits are distinct and cannot show the override",async t=>{for(const [status,text] of [["ip_limit","five"],["daily_limit","ten"]]){const p=await expand(t,page=>availabilityStub(page,{status}));assert.match(await p.locator("#notice").innerText(),new RegExp(text));assert.ok(await p.locator("summary").isHidden())}});
+
+test("disabled or unreachable stays closed",async t=>{for(const setup of [p=>availabilityStub(p,{status:"disabled"}),p=>p.route("**/api/availability",r=>r.abort())]){const p=await expand(t,setup);assert.match(await p.locator("#notice").innerText(),/temporarily unavailable/);assert.ok(await p.locator("form").isHidden())}});
