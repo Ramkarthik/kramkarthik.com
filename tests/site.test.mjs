@@ -208,3 +208,16 @@ test("without JavaScript the original styles, main content and navigation remain
   assert(await page.locator("body").evaluate(el => getComputedStyle(el).getPropertyValue("--paper")));
   assert.equal(await page.locator("redesign-bar").isVisible(), false);
 });
+
+test("11.05 a reader can follow the featured post without JavaScript", async t => {
+  const page = await openSite(t, html, { javaScriptEnabled: false });
+  const link = page.locator(".lead-title a");
+  const path = await link.getAttribute("href");
+  assert.match(path, /^\/(?!\/)[a-z0-9-]+\/?$/);
+  const [post] = buildSite([entry], { routes: [path.replace(/^\/|\/$/g, "") + "/index.html"] });
+  await page.route("https://blog.test" + path, route => route.fulfill({ contentType: "text/html", body: post }));
+  await link.click();
+  assert(await page.locator("main h1").first().isVisible());
+  assert.equal(await page.locator("html[data-redesign]").count(), 0);
+  assert(await page.locator("nav a").first().isVisible());
+});
