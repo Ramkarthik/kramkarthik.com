@@ -77,3 +77,5 @@ test("availability is fetched only on open",async t=>{
  let count=0;const p=await open(t,page=>page.on("request",r=>{if(r.url().endsWith("/availability"))count++}));
  assert.equal(count,0);await Promise.all([p.waitForResponse("**/api/availability"),p.locator("#launch").click()]);assert.equal(count,1);
 });
+
+test("available state keeps code optional",async t=>{const p=await expand(t);assert.ok(await p.locator("form").isVisible());assert.ok(!await p.locator("#code").evaluate(e=>e.required))});

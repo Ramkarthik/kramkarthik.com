@@ -103,11 +103,17 @@ customElements.define("redesign-chat", class extends HTMLElement {
     let requestId = 0;
     function present(state) {
       notice.textContent = "";
-      if (state.status === "available") challenge();
+      form.hidden = true;
+      allowCode(false);
+      if (state.status === "available") {
+        form.hidden = false;
+        challenge();
+      }
     }
     async function availability() {
       const id = ++requestId;
       clearChallenge();
+      form.hidden = true;
       notice.textContent = "Checking today’s opening…";
       try {
         const response = await request("/availability");
