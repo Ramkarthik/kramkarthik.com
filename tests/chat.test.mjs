@@ -145,3 +145,7 @@ test("result announces a confirmed publication",async t=>{
 test("result links point to the blog and permanent entry",async t=>{
  const {p}=await send(t,statusStub("live",{designId:"abc"}));assert.equal(await p.getByText("Gallery entry").getAttribute("href"),"https://redesign.kramkarthik.com/designs/abc");
 });
+
+test("result shares the permalink without private fields",async t=>{
+ const {p}=await send(t,statusStub("live",{designId:"abc"}));const href=await p.getByText("Share on X").getAttribute("href");assert.doesNotMatch(href,/Priya|test-only|token/);assert.equal(new URL(href).searchParams.get("url"),"https://redesign.kramkarthik.com/designs/abc");
+});

@@ -241,6 +241,10 @@ customElements.define("redesign-chat", class extends HTMLElement {
           }
           const gallery = "https://redesign.kramkarthik.com/designs/" + job.designId;
           links.replaceChildren(link("Open blog","https://kramkarthik.com/"), " · ", link("Gallery entry",gallery));
+          const share = new URL("https://twitter.com/intent/tweet");
+          share.searchParams.set("text","I redesigned Ramkarthik’s blog for a day.");
+          share.searchParams.set("url",gallery);
+          links.append(" · ", link("Share on X",share.href));
         }
         if (failure) notice.textContent = failure;
         if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;
