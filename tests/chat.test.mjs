@@ -112,3 +112,9 @@ test("polls by opaque ID and marks the active step",async t=>{
  const {p}=await send(t,statusStub("reviewing"));await p.getByText("Reviewing screenshots",{exact:true}).waitFor();
  assert.match(await p.locator("[aria-current]").innerText(),/Reviewing/);
 });
+
+test("refresh restores only an opaque ID and does not resubmit",async t=>{
+ const {p,posts}=await send(t,statusStub("moderating"));
+ assert.deepEqual(await p.evaluate(()=>Object.values(sessionStorage)),[mockId]);
+ await p.reload();await p.getByText("Checking your request",{exact:true}).waitFor();assert.equal(posts.length,1);
+});

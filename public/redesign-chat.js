@@ -47,6 +47,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
           return;
         }
         jobId = result.jobId;
+        try { sessionStorage.setItem(storageKey, jobId); } catch { /* This tab can still follow progress. */ }
         form.reset();
         form.hidden = true;
         progress("queued");
@@ -213,6 +214,14 @@ customElements.define("redesign-chat", class extends HTMLElement {
       }
       timer = setTimeout(poll, 2000);
     }
+    const storageKey = "redesign:pending";
+    try { jobId = sessionStorage.getItem(storageKey); } catch { /* Storage blocked. */ }
+    if (validJob(jobId)) {
+      form.hidden = true;
+      progress("queued");
+      toggle(true);
+      poll();
+    } else jobId = undefined;
     this.hidden = false;
   }
 });
