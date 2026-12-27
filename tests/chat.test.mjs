@@ -33,3 +33,5 @@ test("form asks for a name, optional handle and prompt without native data submi
 test("counter counts trimmed Unicode characters",async t=>{const p=await expand(t);await p.locator("#prompt").fill(" 🌿".trim().repeat(10));assert.equal(await p.locator("#count").innerText(),"10 / 500")});
 
 test("discloses permanent publication",async t=>{const p=await expand(t);assert.ok(await p.getByText(/Git history permanently/).isVisible())});
+
+test("code control starts collapsed",async t=>{const p=await expand(t);assert.equal(await p.locator("#override").evaluate(e=>e.open),false)});

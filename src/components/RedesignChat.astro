@@ -25,6 +25,7 @@
       label span, #count, .small { color:#5f5b5b; }
       input, textarea { display:block; margin-top:5px; font:16px/1.35 "IBM Plex Mono",monospace; border:1px solid #bfbaba; background:#fff; border-radius:7px; padding:10px 11px; width:100%; resize:vertical; }
       ::placeholder { color:#726c6c; font-size:14px; }
+      summary { display:list-item; cursor:pointer; padding:10px 0; text-decoration:underline; text-underline-offset:3px; }
     </style>
     <section id="panel" role="dialog" aria-labelledby="heading" hidden>
       <header><h2 id="heading">Redesign this site</h2><button type="button" id="close" aria-label="Close">×</button></header>
@@ -34,6 +35,7 @@
         <label>X handle <span>(optional)</span><input id="handle" placeholder="@handle" maxlength="16" autocapitalize="none" spellcheck="false" /></label>
         <label>Design idea<textarea id="prompt" aria-describedby="count" rows="3" required placeholder="Try a quiet, moss-green garden with warm paper and ink."></textarea></label>
         <span id="count">0 / 500 · 10 characters minimum</span>
+        <details id="override"><summary>Have a code?</summary></details>
         <p class="small">If published, your name, handle and idea will be public and stay in Git history permanently. Leave out private details.</p>
         <button id="submit" type="submit" disabled>Submit design</button>
       </form>
