@@ -37,3 +37,5 @@ test("discloses permanent publication",async t=>{const p=await expand(t);assert.
 test("code control starts collapsed",async t=>{const p=await expand(t);assert.equal(await p.locator("#override").evaluate(e=>e.open),false)});
 
 test("access code stays masked and is cleared on collapse",async t=>{const p=await expand(t);await p.locator("summary").click();const field=p.locator("#code");assert.equal(await field.getAttribute("type"),"password");await field.fill("synthetic");await p.locator("summary").click();await p.waitForFunction(()=>!document.querySelector("redesign-chat").shadowRoot.querySelector("#code").value)});
+
+test("code entry can be reached with keyboard",async t=>{const p=await expand(t);await p.locator("summary").press("Enter");assert.ok(await p.getByLabel("Access code").isVisible())});

@@ -20,6 +20,12 @@ customElements.define("redesign-chat", class extends HTMLElement {
     };
     const code = get("code"), override = get("override");
     override.ontoggle = () => { if (!override.open) code.value = ""; };
+    const allowCode = used => {
+      code.required = used;
+      override.hidden = false;
+      if (used) override.open = true;
+    };
+    allowCode(false);
     this.hidden = false;
   }
 });
