@@ -8,11 +8,17 @@ customElements.define("redesign-chat", class extends HTMLElement {
     const toggle = show => {
       launch.setAttribute("aria-expanded", String(show));
       panel.hidden = !show;
+      if (!show) code.value = "";
     };
     launch.onclick = () => toggle(panel.hidden);
     get("close").onclick = () => toggle(false);
     const form = get("form"), prompt = get("prompt");
-    form.onsubmit = event => event.preventDefault();
+    form.onsubmit = event => {
+      event.preventDefault();
+      const secretCode = override.open ? code.value : "";
+      code.value = "";
+      if (code.required && !secretCode) override.open = true;
+    };
     prompt.oninput = () => {
       const length = [...prompt.value.normalize("NFC").trim()].length;
       get("count").textContent = length + " / 500" + (length < 10 ? " · 10 characters minimum" : "");
