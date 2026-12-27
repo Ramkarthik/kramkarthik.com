@@ -149,3 +149,11 @@ test("result links point to the blog and permanent entry",async t=>{
 test("result shares the permalink without private fields",async t=>{
  const {p}=await send(t,statusStub("live",{designId:"abc"}));const href=await p.getByText("Share on X").getAttribute("href");assert.doesNotMatch(href,/Priya|test-only|token/);assert.equal(new URL(href).searchParams.get("url"),"https://redesign.kramkarthik.com/designs/abc");
 });
+
+test("result terminal states clear recovery and stop the timer",async t=>{
+ let reads=0;
+ const {p}=await send(t,page=>page.route("**/api/jobs/*",r=>{reads++;return r.fulfill({json:{stage:"cancelled",jobId:mockId},headers:cors})}));
+ await p.getByText("This design was cancelled.").waitFor();
+ assert.equal(await p.evaluate(()=>sessionStorage.length),0);
+ await p.waitForTimeout(2200);assert.equal(reads,1);
+});

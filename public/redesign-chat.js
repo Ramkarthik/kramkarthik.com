@@ -169,6 +169,14 @@ customElements.define("redesign-chat", class extends HTMLElement {
     }
     async function availability() {
       const id = ++requestId;
+      get("intro").hidden = false;
+      list.hidden = true;
+      get("links").hidden = true;
+      get("preview").hidden = true;
+      get("preview").removeAttribute("src");
+      warning.textContent = "";
+      override.open = false;
+      prompt.oninput();
       clearChallenge();
       form.hidden = true;
       notice.textContent = "Checking today’s opening…";
@@ -196,7 +204,8 @@ customElements.define("redesign-chat", class extends HTMLElement {
         return item;
       }));
       notice.textContent = labels[index] || "";
-      panel.scrollTop = 0;
+      if (list.dataset.stage !== stage) panel.scrollTop = 0;
+      list.dataset.stage = stage;
     }
     let timer;
     async function poll() {
@@ -247,7 +256,12 @@ customElements.define("redesign-chat", class extends HTMLElement {
           links.append(" · ", link("Share on X",share.href));
         }
         if (failure) notice.textContent = failure;
-        if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;
+        if (["live","failed","cancelled","rejected"].includes(job.stage)) {
+          if (job.stage === "live" && !notice.textContent) notice.textContent = "Check the gallery for the latest design.";
+          finish();
+          return;
+        }
+        if (!stages.includes(job.stage) && job.stage !== "unconfirmed") throw Error();
       } catch {
         notice.textContent = "Reconnecting to your design…";
       }
@@ -266,6 +280,7 @@ customElements.define("redesign-chat", class extends HTMLElement {
       jobId = undefined;
       try { sessionStorage.removeItem(storageKey); } catch { /* No persisted job. */ }
     }
+    if (location.hash === "#redesign" && panel.hidden) toggle(true);
     this.hidden = false;
   }
 });
