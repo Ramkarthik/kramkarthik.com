@@ -137,3 +137,7 @@ test("result accepts an approved same-service preview only",async t=>{
  const {p:other}=await send(t,statusStub("saving",{screenshot:"https://other.test/image"}));
  assert.equal(await other.locator("#preview").getAttribute("src"),null);
 });
+
+test("result announces a confirmed publication",async t=>{
+ const {p}=await send(t,statusStub("live",{designId:"abc"}));await p.getByText("Your design is live!").waitFor();
+});

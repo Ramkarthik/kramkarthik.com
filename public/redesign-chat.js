@@ -228,6 +228,9 @@ customElements.define("redesign-chat", class extends HTMLElement {
           preview.onerror = () => { preview.hidden = true; };
           preview.src = "https://redesign.kramkarthik.com" + job.screenshot;
         }
+        if (job.stage === "live" && typeof job.designId === "string" && /^[\w-]{1,64}$/.test(job.designId)) {
+          notice.textContent = "Your design is live!";
+        }
         if (failure) notice.textContent = failure;
         if (!stages.includes(job.stage) && job.stage !== "unconfirmed") return;
       } catch {
