@@ -31,3 +31,5 @@ test("theme declarations cannot restyle the controls",async t=>{const p=await ex
 test("form asks for a name, optional handle and prompt without native data submission",async t=>{const p=await expand(t);assert.ok(await p.getByLabel("Display name").isVisible());assert.equal(await p.locator("#handle").getAttribute("required"),null);assert.ok(await p.getByLabel("Design idea").isVisible());assert.equal(await p.locator("form [name]").count(),0)});
 
 test("counter counts trimmed Unicode characters",async t=>{const p=await expand(t);await p.locator("#prompt").fill(" 🌿".trim().repeat(10));assert.equal(await p.locator("#count").innerText(),"10 / 500")});
+
+test("discloses permanent publication",async t=>{const p=await expand(t);assert.ok(await p.getByText(/Git history permanently/).isVisible())});
