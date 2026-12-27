@@ -243,3 +243,17 @@ test("11.21 an uninterrupted tab reverts after exactly one day", async t => {
   assert.equal(await page.locator("#redesign-css").getAttribute("media"), "not all");
   assert.equal(await page.locator("html[data-redesign]").count(), 0);
 });
+
+test("11.22 the following IST day's publication replaces a still-valid design", async t => {
+  const next = { ...entry, name: "Dev", id: "2026-12-30-01",
+    publishedAt: "2026-12-29T18:31:00Z", expiresAt: "2026-12-30T18:31:00Z" };
+  const [replacement] = buildSite([entry, next]);
+  const now = "2026-12-29T18:32:00Z";
+  const page = await openSite(t, html, { now });
+  assert.equal(await page.locator("html[data-redesign]").getAttribute("data-redesign-id"), entry.id);
+  await page.route("https://blog.test/", route => route.fulfill({ contentType: "text/html", body: replacement }));
+  await page.reload();
+  assert.equal(await page.locator("html[data-redesign]").getAttribute("data-redesign-id"), next.id);
+  assert.equal(await page.locator("#redesign-css").getAttribute("href"), "/css/redesign.css?v=" + next.id);
+  assert.equal(await page.locator("redesign-bar bdi").textContent(), next.name);
+});
