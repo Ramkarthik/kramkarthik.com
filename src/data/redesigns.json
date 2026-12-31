@@ -7,5 +7,14 @@
     "expiresAt": "2027-01-01T10:11:41.374Z",
     "baseCommit": "9c0af1da72c5e52028541e7e55b1e0335ff6eab8",
     "disabled": false
+  },
+  {
+    "id": "2026-12-31-ee4d673420262b35",
+    "name": "Guest",
+    "prompt": "A Houseguest design for the blog",
+    "publishedAt": "2026-12-31T16:12:12.372Z",
+    "expiresAt": "2027-01-01T16:12:12.372Z",
+    "baseCommit": "84bf03d0da17cabd7fb1c3879ccb75834e4d278e",
+    "disabled": false
   }
 ]
