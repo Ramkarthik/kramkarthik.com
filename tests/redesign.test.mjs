@@ -22,3 +22,10 @@ test("stylesheet versions stay in a single query parameter on the local CSS path
   assert.equal(redesignStylesheet("2026-12-29-01"), "/css/redesign.css?v=2026-12-29-01");
   assert.equal(redesignStylesheet('a&b="#'), "/css/redesign.css?v=a%26b%3D%22%23");
 });
+
+import { marginStyle } from "../src/utils/illustration.js";
+test("a drawing cannot inject elements, external references or declarations",()=>{
+  for(const shape of ['red none 0 M1 1', '#abcdef none 0 M1 1"/><script>', 'url(foo) none 1 M0 0', 'none #456abc 55 M1 1', '#ffffff none 0 M1 1;opacity:0']){
+    assert.throws(()=>marginStyle([Array(3).fill(shape),Array(3).fill(shape)]));
+  }
+});

@@ -4,6 +4,7 @@ import Head, { type HeadProps } from "@/components/Head.astro";
 import Nav from "@/components/Nav.astro";
 import RedesignBar from "@/components/RedesignBar.astro";
 import { AppConfig } from "@/utils/AppConfig";
+import { marginStyle } from "@/utils/illustration.js";
 import history from "@/data/redesigns.json";
 import { latestRedesign, redesignStylesheet } from "@/utils/redesign";
 
@@ -16,6 +17,7 @@ const {
 
 <html
   lang="en"
+  style={design?.scene === "drawn" ? marginStyle(design.art) : undefined}
   data-scene={design?.scene}
   data-redesign-id={design?.id}
   data-redesign-published-at={design?.publishedAt}

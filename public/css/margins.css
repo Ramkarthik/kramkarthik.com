@@ -44,3 +44,14 @@
   [data-redesign][data-scene] > :is(body,.sheet)::before,
   [data-redesign][data-scene] > :is(body,.sheet)::after { display: none; }
 }
+
+/* Keep the entire illustration inside the reviewed viewport. */
+[data-redesign][data-scene="drawn"] > :is(body,.sheet)::before,
+[data-redesign][data-scene="drawn"] > :is(body,.sheet)::after {
+  background: var(--art) center / contain no-repeat;
+  inset-block: 2vh;
+}
+[data-redesign][data-scene="drawn"] > :is(body,.sheet) {
+  background-image: linear-gradient(120deg, var(--paper), var(--paper-sunk));
+  background-attachment: fixed;
+}

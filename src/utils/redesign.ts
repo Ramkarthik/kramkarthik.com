@@ -8,6 +8,7 @@ export interface RedesignEntry {
   baseCommit: string;
   disabled: boolean;
   scene?: string;
+  art?: string[][];
 }
 
 // The publisher appends each design alongside its matching stylesheet.

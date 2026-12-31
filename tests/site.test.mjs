@@ -276,3 +276,16 @@ test("holiday art stays outside the reading column and disappears with the theme
   await page.evaluate(()=>document.dispatchEvent(new Event("redesign-toggle")));
   assert.equal((await measure()).background,"none");
 });
+
+test("the current guest's drawings are scoped to empty gutters and disappear in original mode",async t=>{
+  const panel=["#fe00fe none 0 O 90 120 52","none #111111 4 M10 12Q50 20 60 80","#ddddee none 0 M20 90L90 20L44 110Z"];
+  const [drawing]=buildSite([{...entry,scene:"drawn",art:[panel,panel.slice().reverse()]}]);
+  const page=await openSite(t,drawing);
+  await page.addStyleTag({content:readFileSync("public/css/margins.css","utf8")});
+  const layers=()=>page.evaluate(()=>["::before","::after"].map(side=>getComputedStyle(document.body,side).backgroundImage));
+  const [left,right]=await layers();
+  assert.match(left,/data:image\/svg\+xml;base64/);
+  assert.notEqual(left,right);
+  await page.evaluate(()=>document.dispatchEvent(new Event("redesign-toggle")));
+  assert.deepEqual(await layers(),["none","none"]);
+});
