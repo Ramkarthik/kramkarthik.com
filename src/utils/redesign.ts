@@ -7,6 +7,7 @@ export interface RedesignEntry {
   expiresAt: string;
   baseCommit: string;
   disabled: boolean;
+  scene?: string;
 }
 
 // The publisher appends each design alongside its matching stylesheet.

@@ -1,0 +1,46 @@
+/* The 40rem reading column and both 2rem gutters stay clear at every zoom. */
+[data-redesign][data-scene="christmas"] {
+  --left-art: url("./evergreen.svg");
+  --right-art: url("./santa.svg");
+  --flakes: radial-gradient(circle, #fff 1.6px, transparent 2px) 5px 8px / 47px 61px,
+    radial-gradient(circle, #b4d5da 1px, transparent 1.5px) 8px 20px / 33px 49px;
+}
+[data-redesign][data-scene="stars"] {
+  --flakes: radial-gradient(circle, var(--yellow) 1.5px, transparent 2px) 6px 15px / 103px 151px,
+    radial-gradient(circle, var(--accent) 1px, transparent 1.5px) 15px 5px / 63px 87px;
+}
+[data-redesign][data-scene="grid"] {
+  --flakes: linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 30px 30px,
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 30px 30px;
+}
+[data-redesign][data-scene] > body::before,
+[data-redesign][data-scene] > body::after,
+.sample[data-redesign][data-scene] > .sheet::before,
+.sample[data-redesign][data-scene] > .sheet::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  width: max(0px, 50% - 22rem);
+  background: var(--art, none) center 52% / min(85%, 205px) auto no-repeat,
+    var(--flakes, none), linear-gradient(to right, var(--paper-sunk), transparent);
+}
+[data-redesign][data-scene] > :is(body,.sheet)::before {
+  left: 0;
+  --art: var(--left-art, none);
+}
+[data-redesign][data-scene] > :is(body,.sheet)::after {
+  right: 0;
+  --art: var(--right-art, none);
+  background: var(--art) center 38% / min(85%, 205px) auto no-repeat,
+    var(--flakes, none), linear-gradient(to left, var(--paper-sunk), transparent);
+}
+[data-redesign][data-scene="grid"] > :is(body,.sheet)::before,
+[data-redesign][data-scene="grid"] > :is(body,.sheet)::after {
+  opacity: .32;
+}
+@media (forced-colors: active) {
+  [data-redesign][data-scene] > :is(body,.sheet)::before,
+  [data-redesign][data-scene] > :is(body,.sheet)::after { display: none; }
+}

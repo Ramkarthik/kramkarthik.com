@@ -257,3 +257,22 @@ test("11.22 the following IST day's publication replaces a still-valid design", 
   assert.equal(await page.locator("#redesign-css").getAttribute("href"), "/css/redesign.css?v=" + next.id);
   assert.equal(await page.locator("redesign-bar bdi").textContent(), next.name);
 });
+
+test("holiday art stays outside the reading column and disappears with the theme", async t => {
+  const [post] = buildSite([{...entry, scene:"christmas"}]);
+  const page = await openSite(t,post);
+  await page.addStyleTag({content:readFileSync("public/css/margins.css","utf8")});
+  const measure = () => page.evaluate(() => {
+    const art=getComputedStyle(document.body,"::before");
+    const main=document.querySelector("main").getBoundingClientRect();
+    return {width:parseFloat(art.width),left:main.left,background:art.backgroundImage,pointer:art.pointerEvents};
+  });
+  const desktop=await measure();
+  assert.ok(desktop.width>100 && desktop.width<desktop.left);
+  assert.match(desktop.background,/evergreen.svg/);
+  assert.equal(desktop.pointer,"none");
+  await page.setViewportSize({width:390,height:844});
+  assert.equal((await measure()).width,0);
+  await page.evaluate(()=>document.dispatchEvent(new Event("redesign-toggle")));
+  assert.equal((await measure()).background,"none");
+});
