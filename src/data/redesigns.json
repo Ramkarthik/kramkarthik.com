@@ -35,5 +35,15 @@
     "baseCommit": "f21abc84a1cd345a62028c46c8ea1ba82b774417",
     "disabled": false,
     "scene": "plain"
+  },
+  {
+    "id": "2027-01-01-33f5a791cb002f57",
+    "name": "Guest",
+    "prompt": "A Houseguest design for the blog",
+    "publishedAt": "2026-12-31T19:17:08.949Z",
+    "expiresAt": "2027-01-01T19:17:08.949Z",
+    "baseCommit": "68c0e4a129b58078d47db5801349384decafbf9a",
+    "disabled": false,
+    "scene": "grid"
   }
 ]
