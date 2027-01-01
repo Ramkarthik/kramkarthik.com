@@ -29,3 +29,17 @@ test("a drawing cannot inject elements, external references or declarations",()=
     assert.throws(()=>marginStyle([Array(3).fill(shape),Array(3).fill(shape)]));
   }
 });
+
+import { motifs, panel } from "../src/utils/illustration.js";
+test("motifs are local, bounded, painted and free of injected markup",()=>{
+  for(const name of motifs) {
+    const url=panel(Array(3).fill("@"+name+" 84 200 168 -20 #ff7799 #40ddcc"));
+    const svg=atob(url.split(",")[1].slice(0,-1));
+    assert.match(svg,/translate\(84 200\) rotate\(-20\) scale\(1.68\)/);
+    assert.match(svg,/#ff7799/);
+    assert.doesNotMatch(svg,/"[AB]"|href|<script/);
+  }
+  for(const item of ["@constructor","@unknown","@tree 400 0 33 0 #000000 #eeeeee","@star 1 1 1 0 #ff88ff #ff0011\" onload=\"go","@moon 1 1 999 0 #abc123 #ff0011"]){
+    assert.throws(()=>panel(Array(3).fill(item)));
+  }
+});

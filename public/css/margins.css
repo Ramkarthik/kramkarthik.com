@@ -52,6 +52,28 @@
   inset-block: 2vh;
 }
 [data-redesign][data-scene="drawn"] > :is(body,.sheet) {
-  background-image: linear-gradient(120deg, var(--paper), var(--paper-sunk));
   background-attachment: fixed;
+  background-image:
+    radial-gradient(ellipse 25% 60% at 0% 27%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),
+    radial-gradient(ellipse 25% 60% at 100% 66%,color-mix(in srgb,var(--blue) 20%,transparent),transparent),
+    linear-gradient(145deg,var(--paper),var(--paper-sunk));
+}
+[data-redesign][data-scene="drawn"] :is(.hero h1,.title) {
+  color: var(--heading);
+}
+[data-redesign][data-scene="drawn"] .lead {
+  border-color: var(--accent);
+  box-shadow: inset 0 3px 0 var(--paper), inset 0 4px 0 var(--rule);
+}
+@media (max-width: 53rem) and (forced-colors: none) {
+  [data-redesign][data-scene="drawn"] .hero + .lead { position: relative; }
+  [data-redesign][data-scene="drawn"] .hero + .lead::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -3.25rem 0 auto;
+    height: 3rem;
+    background: var(--left-detail,none) calc(50% - 1.7rem) center / contain no-repeat,
+      var(--right-detail,none) calc(50% + 1.7rem) center / contain no-repeat;
+  }
 }
