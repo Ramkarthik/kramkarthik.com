@@ -145,5 +145,43 @@
       ]
     ],
     "scene": "drawn"
+  },
+  {
+    "id": "2027-01-01-b4fced4722d42351",
+    "name": "Guest",
+    "prompt": "Make a vintage Madras travel poster on deep petrol blue. Slant silver rain across the margins, with a mango-yellow auto rickshaw splashing through puddles.",
+    "publishedAt": "2027-01-01T04:28:15.835Z",
+    "expiresAt": "2027-01-02T04:28:15.835Z",
+    "baseCommit": "98394ce9c690104397e5bab44053863b974f187f",
+    "disabled": false,
+    "art": [
+      [
+        "@cloud 108 116 86 -8 #163f4a #0b2f38",
+        "@streak 76 66 48 -20 #dbe7ea #ffde74",
+        "@streak 122 148 58 -18 #dbe7ea #ffde74",
+        "@wave 105 470 92 0 #5aa7c8 #dbe7ea",
+        "@glint 146 392 24 0 #ffde74 #f2d36b",
+        "#ffde74 #163f4a 4 M44 394L84 352L150 352L165 392L155 438L58 441L38 422Z",
+        "#ff8a3d #163f4a 4 M56 384L78 338L135 338L152 360L154 387L138 388L122 406L72 407L58 394Z",
+        "#f7c53d #163f4a 4 M61 413L111 413L138 442L43 442Z",
+        "#163f4a none 0 O 69 442 20",
+        "#163f4a none 0 O 134 442 20",
+        "#dbe7ea #163f4a 3 M58 346L98 312L138 312L146 338L108 340L78 364Z"
+      ],
+      [
+        "@cloud 100 94 92 6 #163f4a #0b2f38",
+        "@streak 142 70 54 22 #dbe7ea #ffde74",
+        "@streak 68 154 60 20 #dbe7ea #ffde74",
+        "@wave 100 496 104 0 #5aa7c8 #dbe7ea",
+        "@glint 52 400 22 0 #ffde74 #f2d36b",
+        "#ffde74 #163f4a 4 M43 390L80 345L140 348L160 381L149 430L62 436L37 416Z",
+        "#ff8a3d #163f4a 4 M55 380L78 333L135 333L154 357L155 383L139 386L121 403L72 404L57 392Z",
+        "#f7c53d #163f4a 4 M59 410L107 410L136 439L43 439Z",
+        "#163f4a none 0 O 69 440 19",
+        "#163f4a none 0 O 133 440 19",
+        "#dbe7ea #163f4a 3 M56 342L94 308L134 309L145 333L107 336L77 360Z"
+      ]
+    ],
+    "scene": "drawn"
   }
 ]
