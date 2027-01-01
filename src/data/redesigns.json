@@ -183,5 +183,37 @@
       ]
     ],
     "scene": "drawn"
+  },
+  {
+    "id": "2027-01-01-368917edff0a49a9",
+    "name": "Guest",
+    "prompt": "A marmalade cat swats a buttery crescent moon out of the sky. Scatter the fallen stars down the opposite margin like crumbs on midnight blue.",
+    "publishedAt": "2027-01-01T08:28:03.893Z",
+    "expiresAt": "2027-01-02T08:28:03.893Z",
+    "baseCommit": "c40ed3e78e0062641749c1c604e3a582053ed5cf",
+    "disabled": false,
+    "art": [
+      [
+        "@moon 112 112 172 -18 #f8d36a #fff2bf",
+        "@streak 72 138 78 -22 #f1cf5b #f8d36a",
+        "@cat 96 358 198 8 #f6e7c1 #2a2f52",
+        "@glint 64 250 24 18 #fff2bf #f1cf5b",
+        "@star 38 482 42 14 #f1cf5b #fff2bf",
+        "@orbit 126 196 58 -34 #5ea7ff #f8d36a",
+        "@streak 144 92 34 28 #f8d36a #ffb44d",
+        "@glint 154 312 18 -8 #fff2bf #f1cf5b"
+      ],
+      [
+        "@star 106 74 170 4 #f1cf5b #fff2bf",
+        "@star 82 186 88 -18 #f8d36a #fff2bf",
+        "@star 132 286 76 22 #f1cf5b #ffb44d",
+        "@star 62 386 58 -12 #f8d36a #fff2bf",
+        "@star 122 476 48 16 #f1cf5b #fff2bf",
+        "@streak 148 126 52 -28 #5c668f #f8d36a",
+        "@glint 44 332 20 12 #fff2bf #f1cf5b",
+        "@glint 154 540 18 -10 #fff2bf #f8d36a"
+      ]
+    ],
+    "scene": "drawn"
   }
 ]
