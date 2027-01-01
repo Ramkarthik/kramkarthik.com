@@ -101,5 +101,15 @@
       ]
     ],
     "scene": "drawn"
+  },
+  {
+    "id": "2027-01-01-dae5e8a9058ca961",
+    "name": "Guest",
+    "prompt": "A minimal black-and-white newspaper",
+    "publishedAt": "2027-01-01T04:22:53.258Z",
+    "expiresAt": "2027-01-02T04:22:53.258Z",
+    "baseCommit": "0b245976efb5d38966619f14e42c9d7ef2fca662",
+    "disabled": false,
+    "scene": "plain"
   }
 ]
