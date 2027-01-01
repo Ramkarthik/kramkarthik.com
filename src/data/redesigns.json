@@ -45,5 +45,15 @@
     "baseCommit": "68c0e4a129b58078d47db5801349384decafbf9a",
     "disabled": false,
     "scene": "grid"
+  },
+  {
+    "id": "2027-01-01-a4e5794d2c4734c0",
+    "name": "Guest",
+    "prompt": "A Christmas night look",
+    "publishedAt": "2027-01-01T03:59:09.593Z",
+    "expiresAt": "2027-01-02T03:59:09.593Z",
+    "baseCommit": "d8fc65da550c6a62d4067ce90ee9dfc9520f8dcd",
+    "disabled": false,
+    "scene": "plain"
   }
 ]
