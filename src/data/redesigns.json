@@ -111,5 +111,39 @@
     "baseCommit": "0b245976efb5d38966619f14e42c9d7ef2fca662",
     "disabled": false,
     "scene": "plain"
+  },
+  {
+    "id": "2027-01-01-f5d18cfef63af022",
+    "name": "Guest",
+    "prompt": "A jellyfish racing a yellow submarine",
+    "publishedAt": "2027-01-01T04:25:27.107Z",
+    "expiresAt": "2027-01-02T04:25:27.107Z",
+    "baseCommit": "7b1e9a1cb05eed1159daf088730484d3c24db9f9",
+    "disabled": false,
+    "art": [
+      [
+        "@streak 46 132 64 -18 #4f7cff #8fd9ff",
+        "@streak 70 174 78 -12 #68f0a8 #ffd84d",
+        "@bubble 44 208 22 0 #8fd9ff #c7d1dd",
+        "@bubble 72 284 18 0 #66f2ff #f4f1e8",
+        "@jellyfish 112 244 188 -8 #66f2ff #ff7ad9",
+        "@glint 134 176 28 18 #ffd84d #f4f1e8",
+        "@bubble 120 344 20 0 #8fd9ff #c7d1dd",
+        "@wave 86 420 96 -6 #2a3a52 #4f7cff",
+        "@star 152 108 20 12 #ffd84d #f4f1e8"
+      ],
+      [
+        "@streak 156 126 66 16 #ffd84d #ff7ad9",
+        "@bubble 154 202 18 0 #8fd9ff #f4f1e8",
+        "@bubble 126 280 24 0 #66f2ff #c7d1dd",
+        "@submarine 94 248 190 10 #ffd84d #8fd9ff",
+        "@glint 52 176 24 18 #f4f1e8 #ffd84d",
+        "@bubble 96 344 16 0 #8fd9ff #c7d1dd",
+        "@wave 110 420 96 8 #2a3a52 #4f7cff",
+        "@fish 58 154 30 14 #68f0a8 #c7d1dd",
+        "@moon 148 86 34 -6 #f4f1e8 #c7d1dd"
+      ]
+    ],
+    "scene": "drawn"
   }
 ]
