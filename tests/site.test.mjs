@@ -293,3 +293,11 @@ test("the current guest's drawings are scoped to empty gutters and disappear in 
   assert.deepEqual(await layers(),["none","none"]);
   assert.equal(await detail(),"none");
 });
+
+test("homepage opens the public studio directly without the legacy daily slot or code form", async t => {
+  const page = await openSite(t, html, {javaScriptEnabled:false});
+  const link = page.getByRole("link", {name:"Redesign this site"});
+  assert.equal(await link.getAttribute("href"),"https://redesign.kramkarthik.com/demo#host");
+  assert.ok(await link.isVisible());
+  assert.doesNotMatch(html,/redesign-chat|Have a code|One redesign goes live/);
+});
