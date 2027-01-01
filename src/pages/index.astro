@@ -95,34 +95,9 @@ const leadTime = lead && readingTime(lead.body).minutes;
       rel="noopener noreferrer">email</a
     >.
   </p>
-  <a class="redesign-link" href="https://redesign.kramkarthik.com/demo#host">
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 18l1-4L16 3l4 4L9 18l-5 1zM13 6l4 4M3 22h18"/></svg>
-    Redesign this site
-  </a>
 </Base>
 
 <style>
-  .redesign-link {
-    position: fixed;
-    z-index: 1000;
-    right: clamp(10px, 2vw, 24px);
-    bottom: max(clamp(10px, 2vw, 24px), env(safe-area-inset-bottom));
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 19px;
-    min-height: 46px;
-    border-radius: 24px;
-    background: #1f1e1e;
-    color: white;
-    text-decoration: none;
-    font: 500 13px "IBM Plex Mono", monospace;
-    box-shadow: 0 4px 16px #201d1d22;
-  }
-  .redesign-link svg { color: #f2c14e; }
-  .redesign-link:hover { background: #383434; }
-  @media print { .redesign-link { display: none; } }
-
   .hero {
     margin-bottom: 3.5rem;
   }
