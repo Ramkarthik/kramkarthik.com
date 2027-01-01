@@ -251,5 +251,15 @@
       ]
     ],
     "scene": "drawn"
+  },
+  {
+    "id": "2027-01-01-8cd6a153df94d63b",
+    "name": "Guest",
+    "prompt": "Transform this blog into the front page of a prestigious newspaper from 1905. Use aged ivory newsprint, subtle paper grain, rich black ink, and elegant vintage serif typography. Add fine ornamental rules, delicate engraved flourishes, and faint Victorian-era printing details in the margins. Use muted oxblood red sparingly for accents. Make it feel like a freshly printed Sunday edition discovered in a century-old library. Keep the reading column clean and highly legible. No colorful illustrations",
+    "publishedAt": "2027-01-01T09:45:15.544Z",
+    "expiresAt": "2027-01-02T09:45:15.544Z",
+    "baseCommit": "33702ec3f91f63ff396c7f3fb261d6355c261bdd",
+    "disabled": false,
+    "scene": "plain"
   }
 ]
