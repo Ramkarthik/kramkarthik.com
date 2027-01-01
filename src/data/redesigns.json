@@ -261,5 +261,52 @@
     "baseCommit": "33702ec3f91f63ff396c7f3fb261d6355c261bdd",
     "disabled": false,
     "scene": "plain"
+  },
+  {
+    "id": "2027-01-01-6ebed89790731a7c",
+    "name": "Guest",
+    "prompt": "Turn my blog into a spectacular New Year’s Eve celebration welcoming 2027. Use a deep midnight-blue sky with dazzling gold, silver, and champagne-colored fireworks bursting across both margins. Add curling ribbons, scattered confetti, sparkling stars, a vintage clock striking midnight, and a glowing city skyline along the bottom. Make the typography elegant with warm golden accents. Keep the reading area calm and legible while the edges explode with festive energy.",
+    "publishedAt": "2027-01-01T17:28:01.355Z",
+    "expiresAt": "2027-01-02T17:28:01.355Z",
+    "baseCommit": "740d6e309ae03ef7c45a49be3a63cad0ac9706e2",
+    "disabled": false,
+    "art": [
+      [
+        "#081427 #f7e3b0 0 M44 560L56 560L58 410L50 388L42 410Z",
+        "#081427 #f7e3b0 0 M58 560L70 560L72 442L66 418L60 442Z",
+        "#081427 #f7e3b0 0 M70 560L84 560L86 395L78 368L68 395Z",
+        "#081427 #f7e3b0 0 M84 560L98 560L100 430L92 402L82 430Z",
+        "#081427 #f7e3b0 0 M98 560L114 560L116 386L108 356L96 386Z",
+        "#081427 #f7e3b0 0 M114 560L126 560L128 438L122 414L116 438Z",
+        "#081427 #f7e3b0 0 M126 560L140 560L142 410L134 382L124 410Z",
+        "#081427 #f7e3b0 0 M140 560L154 560L156 448L150 420L144 448Z",
+        "#081427 #f7e3b0 0 M28 560L172 560L172 640L28 640Z",
+        "#f7e3b0 #081427 3 O 102 248 72",
+        "#ffd6a5 #081427 3 O 102 248 58",
+        "#f4efe6 none 0 M102 248L102 196",
+        "#f4efe6 none 0 M102 248L140 226",
+        "#f4efe6 none 0 M102 248L77 292",
+        "#f2c14e none 0 O 102 248 6"
+      ],
+      [
+        "#081427 #f7e3b0 0 M22 560L38 560L42 412L34 386L24 412Z",
+        "#081427 #f7e3b0 0 M38 560L52 560L56 438L48 414L42 438Z",
+        "#081427 #f7e3b0 0 M52 560L66 560L70 398L60 372L50 398Z",
+        "#081427 #f7e3b0 0 M66 560L82 560L86 446L78 420L70 446Z",
+        "#081427 #f7e3b0 0 M82 560L98 560L102 424L94 394L84 424Z",
+        "#081427 #f7e3b0 0 M98 560L114 560L118 382L108 352L96 382Z",
+        "#081427 #f7e3b0 0 M114 560L130 560L134 430L126 404L118 430Z",
+        "#081427 #f7e3b0 0 M130 560L146 560L150 404L142 378L132 404Z",
+        "#081427 #f7e3b0 0 M146 560L176 560L176 640L146 640Z",
+        "#081427 #f2c14e 0 M104 214L116 236L138 242L122 258L126 280L104 268L82 280L86 258L70 242L92 236Z",
+        "#081427 #ffd6a5 0 M106 180L118 220L104 302L90 220Z",
+        "#f7e3b0 none 0 M106 181L160 136",
+        "#f7e3b0 none 0 M106 181L54 142",
+        "#f2c14e none 0 O 106 181 7",
+        "#f2c14e #081427 2 O 106 181 24",
+        "#f4efe6 none 0 M106 181L106 113"
+      ]
+    ],
+    "scene": "drawn"
   }
 ]
