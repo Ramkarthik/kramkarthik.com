@@ -215,5 +215,41 @@
       ]
     ],
     "scene": "drawn"
+  },
+  {
+    "id": "2027-01-01-fbc17675ed92316f",
+    "name": "Guest",
+    "prompt": "A happy new year celebration with lots of decorations",
+    "publishedAt": "2027-01-01T09:41:12.716Z",
+    "expiresAt": "2027-01-02T09:41:12.716Z",
+    "baseCommit": "5e2bc314befc8d3ed922ca9937d77c1556fbd7b5",
+    "disabled": false,
+    "art": [
+      [
+        "#171c33 #0b1020 2 M18 548Q52 480 92 446T170 388",
+        "@streak 58 470 44 -34 #53b7ff #ffffff",
+        "@confetti 48 410 28 18 #ff5fd2 #ffd35a",
+        "@glint 36 350 20 0 #ffffff #ffd35a",
+        "@star 78 320 36 12 #ffd35a #ffffff",
+        "@orbit 102 250 22 -18 #53b7ff #ff5fd2",
+        "@rocket 98 286 186 -22 #ff7a45 #ffd35a",
+        "@confetti 146 206 34 -12 #ff5fd2 #53b7ff",
+        "@glint 132 154 18 0 #ffffff #ff5fd2",
+        "@star 160 120 26 18 #ffd35a #ffffff"
+      ],
+      [
+        "#171c33 #0b1020 2 M182 546Q148 478 108 438T30 366",
+        "@confetti 154 456 32 -8 #ffd35a #ff5fd2",
+        "@glint 146 388 18 0 #ffffff #53b7ff",
+        "@star 128 330 30 -8 #53b7ff #ffffff",
+        "@bauble 102 270 184 6 #ff5fd2 #ffd35a",
+        "@orbit 66 214 26 24 #ffffff #53b7ff",
+        "@confetti 52 170 30 16 #ff7a45 #ffd35a",
+        "@glint 78 144 16 0 #ffd35a #ffffff",
+        "@star 116 114 24 -14 #ffd35a #ffffff",
+        "@wave 104 80 40 0 #53b7ff #ff5fd2"
+      ]
+    ],
+    "scene": "drawn"
   }
 ]
