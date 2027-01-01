@@ -55,5 +55,15 @@
     "baseCommit": "d8fc65da550c6a62d4067ce90ee9dfc9520f8dcd",
     "disabled": false,
     "scene": "plain"
+  },
+  {
+    "id": "2027-01-01-9160cba254da15aa",
+    "name": "Guest",
+    "prompt": "A jellyfish racing a yellow submarine",
+    "publishedAt": "2027-01-01T04:02:05.680Z",
+    "expiresAt": "2027-01-02T04:02:05.680Z",
+    "baseCommit": "3548b27ffeb2d3826e692cefc880b6fb28b3a5dd",
+    "disabled": false,
+    "scene": "plain"
   }
 ]
